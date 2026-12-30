@@ -9,7 +9,7 @@ Pod::Spec.new do |s|
   s.summary = package['description']
   s.license = package['license']
   s.homepage = 'https://stockedge.com'
-  s.author = package['author']
+  s.authors = { package['author']['name'] => package['author']['email'] }
   s.source = { :path => '.' }
   s.source_files = 'ios/Shared/**/*.swift', 'ios/Sources/**/*.swift'
   s.ios.deployment_target = '15.0'

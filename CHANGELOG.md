@@ -2,6 +2,11 @@
 
 The major version follows the Capacitor major version: 8.x of this plugin is for Capacitor 8.
 
+## 8.0.1 (30 Dec, 2026)
+
+- Changed
+    - The author is the same as in `se-youtube-player`
+
 ## 8.0.0 (30 Dec, 2026)
 
 First release.
