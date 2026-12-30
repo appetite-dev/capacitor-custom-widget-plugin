@@ -5,6 +5,19 @@ Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Re
 - **Latest FII/DII Activity**
 - **Trending Stocks**, with the Price Movers, Volume Shockers, 52 Week High Low and All Time High Low tabs
 
+## Install
+
+```bash
+npm install github:appetite-dev/capacitor-custom-widget-plugin#v8.0.0
+npx cap sync
+```
+
+| Plugin | Capacitor |
+| ------ | --------- |
+| 8.x    | 8         |
+
+See [CHANGELOG.md](CHANGELOG.md) for the changes in each version.
+
 ## Usage
 
 ```ts
@@ -73,3 +86,10 @@ npm run build
 
 The scripts call the tools through `node`, because npm's Windows command shims fail when a folder name
 contains `&`, as in `R&D`.
+
+## Release
+
+1. Set the version in `package.json` and `package-lock.json`, and add it to `CHANGELOG.md`.
+2. Run `npm run build` and commit, including `dist/`, which apps install straight from git.
+3. Tag the commit `v<version>` and push the commit and the tag.
+4. Update the tag in the `package.json` of the app.
