@@ -1,0 +1,68 @@
+package com.stockedge.plugins.widgets;
+
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.icu.text.NumberFormat;
+import android.net.Uri;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/** Formatting and click helpers shared by the widgets. */
+final class WidgetUi {
+
+    static final String ACTION_REFRESH = "com.stockedge.plugins.widgets.REFRESH";
+
+    private static final Locale INDIA = Locale.forLanguageTag("en-IN");
+    private static final int PENDING_INTENT_FLAGS =
+        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+
+    private WidgetUi() {}
+
+    static String number(double value, int decimals) {
+        NumberFormat format = NumberFormat.getNumberInstance(INDIA);
+        format.setMinimumFractionDigits(decimals);
+        format.setMaximumFractionDigits(decimals);
+        return format.format(value);
+    }
+
+    static String signed(double value) {
+        return (value > 0 ? "+" : "") + number(value, 2);
+    }
+
+    /** Formats an API date such as 2026-12-29T00:00:00. */
+    static String apiDate(String value) {
+        try {
+            Date date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(value);
+            return new SimpleDateFormat("EEE, d MMM yyyy", INDIA).format(date);
+        } catch (ParseException e) {
+            return "";
+        }
+    }
+
+    static String time(long millis) {
+        return new SimpleDateFormat("d MMM, h:mm a", INDIA).format(new Date(millis));
+    }
+
+    /** Opens a route of the app, through its launcher activity so that no start-up check is skipped. */
+    static PendingIntent openApp(Context context, String route) {
+        Intent launcher = context.getPackageManager()
+            .getLaunchIntentForPackage(context.getPackageName());
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("stockedge:" + route))
+            .setComponent(launcher == null ? null : launcher.getComponent())
+            .setPackage(context.getPackageName())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(context, 0, intent, PENDING_INTENT_FLAGS);
+    }
+
+    /** Sends an action to a widget provider. The path keeps the pending intents distinct. */
+    static PendingIntent broadcast(Context context, Class<?> provider, String action, String path) {
+        Intent intent = new Intent(context, provider)
+            .setAction(action)
+            .setData(Uri.parse("stockedge-widget:/" + path));
+        return PendingIntent.getBroadcast(context, 0, intent, PENDING_INTENT_FLAGS);
+    }
+}

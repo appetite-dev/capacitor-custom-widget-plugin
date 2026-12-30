@@ -1,0 +1,75 @@
+# se-home-widgets
+
+Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Requires Capacitor 8.
+
+- **Latest FII/DII Activity**
+- **Trending Stocks**, with the Price Movers, Volume Shockers, 52 Week High Low and All Time High Low tabs
+
+## Usage
+
+```ts
+import { WidgetConfig } from 'se-home-widgets';
+
+await WidgetConfig.setConfig({ apiBasePath: 'https://api.example.com', theme: 'dark' });
+```
+
+Call it when the app starts and whenever the theme changes. Until the first call the widgets ask the
+user to open the app, because they have no API base path.
+
+## What the app must provide
+
+- Handling of `stockedge:/<route>` URLs, which the widgets open when tapped.
+- Android: a launcher activity that forwards the data of its intent to the Capacitor activity.
+- iOS: the widget extension, see below.
+
+## iOS setup
+
+> The iOS code has not been compiled or run yet. It was written on Windows. Check it on a Mac first.
+
+iOS only shows widgets that are an extension target of the app, which a plugin cannot add by itself.
+
+1. In the Apple Developer account, create the App Group `group.in.stockedge.app`, enable it for the app,
+   create the App ID `<app id>.widgets` with the same App Group, and create a provisioning profile for it.
+   Regenerate the profile of the app too.
+2. On a Mac, after `npx cap sync ios`:
+   ```bash
+   ruby node_modules/se-home-widgets/ios/scripts/add_widget_extension.rb ios/App/App.xcodeproj StockEdge "<profile>"
+   ```
+   It adds the `StockEdgeWidgets` target and the App Group, and leaves the sources in `node_modules`.
+3. Commit the changed Xcode project and entitlements. In the pipelines, install the second profile, add
+   the extension to `ExportOptions.plist`, and set its version like the version of the app.
+
+Differences from Android:
+
+- Tabs, High/Low and refresh work inside the widget from iOS 17. Before that they open the app.
+- All Trending Stocks widgets on a device share the selected tab.
+- Only the large size is offered.
+
+## Tabs on one line
+
+Widgets cannot scroll sideways on either platform. When the tab names do not fit on one line, the widget
+shows the ones that do, with arrows to the others.
+
+## What lives where
+
+- `src/`: TypeScript definition of the plugin
+- `android/src/main/java/com/stockedge/plugins/widgets/`
+  - `WidgetConfigPlugin`: receives `setConfig`. The only class that uses Capacitor.
+  - `FiiDiiWidgetProvider`, `TrendingStocksWidgetProvider`: the widgets
+  - `TabStrip`: decides which tabs fit
+  - `WidgetRefreshJobService`: downloads the data in the background
+  - `WidgetTheme`: the colours of each app theme
+- `ios/Sources/WidgetConfigPlugin/`: receives `setConfig`, runs inside the app
+- `ios/Shared/`: storage used by the app and by the widgets
+- `ios/WidgetExtension/`: the widgets
+- `ios/scripts/`: adds the extension to the Xcode project
+
+## Develop
+
+```bash
+npm install
+npm run build
+```
+
+The scripts call the tools through `node`, because npm's Windows command shims fail when a folder name
+contains `&`, as in `R&D`.

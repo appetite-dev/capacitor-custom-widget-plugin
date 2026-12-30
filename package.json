@@ -1,0 +1,47 @@
+{
+  "name": "se-home-widgets",
+  "version": "0.0.1",
+  "private": true,
+  "description": "StockEdge home screen widgets: latest FII/DII activity and trending stocks",
+  "main": "dist/plugin.cjs.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
+  "unpkg": "dist/plugin.js",
+  "files": [
+    "android/src/main/",
+    "android/build.gradle",
+    "android/proguard-rules.pro",
+    "dist/",
+    "ios/",
+    "SeHomeWidgets.podspec"
+  ],
+  "author": "StockEdge",
+  "license": "UNLICENSED",
+  "keywords": [
+    "capacitor",
+    "plugin",
+    "native"
+  ],
+  "scripts": {
+    "build": "npm run clean && node node_modules/typescript/bin/tsc && node node_modules/rollup/dist/bin/rollup -c rollup.config.mjs",
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "watch": "node node_modules/typescript/bin/tsc --watch"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "rollup": "^4.53.2",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=8.0.0"
+  },
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  }
+}

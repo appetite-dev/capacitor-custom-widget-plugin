@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets the widgets wait for a connection before refreshing -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application>
+        <receiver
+            android:name="com.stockedge.plugins.widgets.FiiDiiWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_fii_dii_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fii_dii_info" />
+        </receiver>
+        <receiver
+            android:name="com.stockedge.plugins.widgets.TrendingStocksWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_trending_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_trending_stocks_info" />
+        </receiver>
+        <service
+            android:name="com.stockedge.plugins.widgets.WidgetRefreshJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>

@@ -1,0 +1,113 @@
+package com.stockedge.plugins.widgets;
+
+import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
+import android.app.job.JobService;
+import android.content.ComponentName;
+import android.content.Context;
+import android.os.Build;
+import android.util.Log;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Downloads the widget data in the background and redraws the widgets afterwards. */
+public class WidgetRefreshJobService extends JobService {
+
+    static final int JOB_FII_DII = 71001;
+    static final int JOB_TRENDING_STOCKS = 71002;
+
+    private static final String TAG = "StockEdgeWidget";
+    private static final int TIMEOUT_MS = 15000;
+
+    // Job id to the run that is in progress. A stopped or replaced run is no longer in here.
+    private final Map<Integer, JobParameters> runningJobs = new ConcurrentHashMap<>();
+
+    /**
+     * @param userInitiated true for a tap: it runs at once, and reports a failure when offline.
+     *                      Otherwise the job waits for a network connection.
+     */
+    static void schedule(Context context, int jobId, boolean userInitiated) {
+        JobInfo.Builder job = new JobInfo.Builder(
+            jobId, new ComponentName(context, WidgetRefreshJobService.class));
+        if (!userInitiated) {
+            job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            job.setExpedited(true);
+        } else {
+            job.setOverrideDeadline(0);
+        }
+        context.getSystemService(JobScheduler.class).schedule(job.build());
+    }
+
+    @Override
+    public boolean onStartJob(JobParameters params) {
+        runningJobs.put(params.getJobId(), params);
+        new Thread(() -> {
+            Context context = getApplicationContext();
+            boolean isFiiDii = params.getJobId() == JOB_FII_DII;
+            Set<String> urls = isFiiDii
+                ? FiiDiiWidgetProvider.requiredUrls(context)
+                : TrendingStocksWidgetProvider.requiredUrls(context);
+
+            Set<String> failedUrls = ConcurrentHashMap.newKeySet();
+            for (String url : urls) {
+                try {
+                    WidgetStore.putResponse(context, url, download(url));
+                } catch (IOException e) {
+                    Log.w(TAG, "Widget refresh failed: " + e.getMessage());
+                    failedUrls.add(url);
+                }
+            }
+
+            if (!runningJobs.remove(params.getJobId(), params)) {
+                return;
+            }
+            if (isFiiDii) {
+                FiiDiiWidgetProvider.renderAll(context, failedUrls);
+            } else {
+                TrendingStocksWidgetProvider.renderAll(context, failedUrls);
+            }
+            jobFinished(params, false);
+        }, TAG).start();
+        return true;
+    }
+
+    @Override
+    public boolean onStopJob(JobParameters params) {
+        runningJobs.remove(params.getJobId());
+        return true;
+    }
+
+    private static String download(String url) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            connection.setConnectTimeout(TIMEOUT_MS);
+            connection.setReadTimeout(TIMEOUT_MS);
+            connection.setRequestProperty("Accept", "application/json");
+            int status = connection.getResponseCode();
+            if (status != HttpURLConnection.HTTP_OK) {
+                throw new IOException("HTTP " + status);
+            }
+            try (InputStream in = connection.getInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                }
+                return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+}
