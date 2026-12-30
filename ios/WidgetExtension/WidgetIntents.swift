@@ -9,8 +9,18 @@ struct RefreshWidgetIntent: AppIntent {
     static var title: LocalizedStringResource = "Refresh widget"
     static var isDiscoverable: Bool { false }
 
+    @Parameter(title: "Widget")
+    var widget: String
+
+    init() {}
+
+    init(widget: String) {
+        self.widget = widget
+    }
+
     func perform() async throws -> some IntentResult {
-        .result()
+        WidgetStore.record("widget_refreshed", widget: widget)
+        return .result()
     }
 }
 
@@ -29,7 +39,10 @@ struct SelectTrendingTabIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        WidgetStore.trendingTab = tab
+        if tab != WidgetStore.trendingTab, let selected = TrendingTab(rawValue: tab) {
+            WidgetStore.trendingTab = tab
+            WidgetStore.record("widget_tab_changed", widget: "trending_stocks", tab: selected.section)
+        }
         return .result()
     }
 }
@@ -53,17 +66,24 @@ struct SelectTrendingTypeIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        WidgetStore.setTrendingType(type, tab: tab)
+        if type != WidgetStore.trendingType(tab: tab), let selected = TrendingTab(rawValue: tab) {
+            WidgetStore.setTrendingType(type, tab: tab)
+            let names = selected.typeNames
+            WidgetStore.record(
+                "widget_type_changed", widget: "trending_stocks", tab: selected.section,
+                type: (type == 1 ? names?.first : names?.second)?.lowercased())
+        }
         return .result()
     }
 }
 
 struct RefreshButton: View {
+    let widget: String
     let color: Color
 
     var body: some View {
         if #available(iOS 17.0, *) {
-            Button(intent: RefreshWidgetIntent()) {
+            Button(intent: RefreshWidgetIntent(widget: widget)) {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(color)

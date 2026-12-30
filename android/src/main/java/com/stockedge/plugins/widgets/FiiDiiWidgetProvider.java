@@ -1,11 +1,13 @@
 package com.stockedge.plugins.widgets;
 
+import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -21,10 +23,14 @@ import java.util.Set;
 public class FiiDiiWidgetProvider extends AppWidgetProvider {
 
     private static final int MARKET_SEGMENT_CASH = 1;
+    private static final int OTHER_HEIGHT = 78; // of all but the rows, in dp
+    private static final int ROW_HEIGHT = 24; // the least a row needs, in dp
 
     @Override
     public void onReceive(Context context, Intent intent) {
         if (WidgetUi.ACTION_REFRESH.equals(intent.getAction())) {
+            WidgetAnalytics.record(
+                context, WidgetAnalytics.REFRESHED, WidgetAnalytics.FII_DII, null, null);
             WidgetRefreshJobService.schedule(context, WidgetRefreshJobService.JOB_FII_DII, true);
         } else {
             super.onReceive(context, intent);
@@ -33,7 +39,24 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] widgetIds) {
+        WidgetAnalytics.recordAdded(context, WidgetAnalytics.FII_DII, widgetIds);
         updateAll(context);
+    }
+
+    /** The widget was resized, so another number of rows may fit. */
+    @Override
+    public void onAppWidgetOptionsChanged(
+        Context context, AppWidgetManager manager, int widgetId, Bundle options) {
+        render(context, widgetId, Collections.emptySet());
+    }
+
+    @Override
+    public void onDeleted(Context context, int[] widgetIds) {
+        WidgetAnalytics.recordRemoved(context, WidgetAnalytics.FII_DII, widgetIds);
+    }
+
+    static boolean isInstalled(Context context) {
+        return widgetIds(context).length > 0;
     }
 
     /** Draws the last known data, then downloads the latest. */
@@ -55,13 +78,17 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
     }
 
     static void renderAll(Context context, Set<String> failedUrls) {
-        int[] ids = widgetIds(context);
-        if (ids.length > 0) {
-            AppWidgetManager.getInstance(context).updateAppWidget(ids, render(context, failedUrls));
+        for (int widgetId : widgetIds(context)) {
+            render(context, widgetId, failedUrls);
         }
     }
 
-    private static RemoteViews render(Context context, Set<String> failedUrls) {
+    private static void render(Context context, int widgetId, Set<String> failedUrls) {
+        AppWidgetManager.getInstance(context).updateAppWidget(widgetId,
+            WidgetSize.render(context, widgetId, size -> views(context, size, failedUrls)));
+    }
+
+    private static RemoteViews views(Context context, WidgetSize size, Set<String> failedUrls) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_fii_dii);
         WidgetTheme theme = WidgetStore.getTheme(context);
         theme.applyTo(views);
@@ -69,14 +96,15 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         views.removeAllViews(R.id.widget_rows);
         views.setTextViewText(R.id.widget_status, "");
         views.setViewVisibility(R.id.widget_message, View.VISIBLE);
-        views.setOnClickPendingIntent(
-            R.id.widget_header, WidgetUi.openApp(context, "/fii-activity?section=daywise"));
+        views.setOnClickPendingIntent(R.id.widget_header, openApp(
+            context, "/fii-activity?section=daywise", WidgetAnalytics.TARGET_HEADER));
 
         String apiBasePath = WidgetStore.getApiBasePath(context);
         if (apiBasePath == null) {
             views.setViewVisibility(R.id.widget_refresh, View.GONE);
             views.setTextViewText(R.id.widget_message, context.getString(R.string.widget_open_app));
-            views.setOnClickPendingIntent(R.id.widget_message, WidgetUi.openApp(context, "/app/markets"));
+            views.setOnClickPendingIntent(R.id.widget_message, openApp(
+                context, "/app/markets", WidgetAnalytics.TARGET_MESSAGE));
             return views;
         }
 
@@ -96,8 +124,11 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         try {
             JSONObject data = new JSONObject(body);
             JSONArray items = data.getJSONArray("FIIDIIData");
-            for (int i = 0; i < items.length(); i++) {
-                views.addView(R.id.widget_rows, row(context, items.getJSONObject(i), theme));
+            int count = size.visibleRows(items.length(), OTHER_HEIGHT, ROW_HEIGHT);
+            float textScale = size.textScale(count, OTHER_HEIGHT, ROW_HEIGHT);
+            for (int i = 0; i < Math.min(count, items.length()); i++) {
+                RemoteViews row = row(context, items.getJSONObject(i), textScale, theme);
+                WidgetSize.addRow(context, views, row, i == 0, theme);
             }
             String date = WidgetUi.apiDate(data.optString("Date"));
             views.setTextViewText(R.id.widget_status,
@@ -112,15 +143,23 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         return views;
     }
 
-    private static RemoteViews row(Context context, JSONObject item, WidgetTheme theme) {
+    private static RemoteViews row(
+        Context context, JSONObject item, float textScale, WidgetTheme theme) {
         RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_fii_dii_row);
         double value = item.optDouble("Value", 0);
         row.setTextViewText(R.id.widget_row_name, item.optString("Name"));
         row.setTextViewText(R.id.widget_row_value, WidgetUi.signed(value));
+        WidgetSize.setTextSize(row, R.id.widget_row_name, 13 * textScale);
+        WidgetSize.setTextSize(row, R.id.widget_row_value, 13 * textScale);
         row.setTextColor(R.id.widget_row_name, theme.textPrimary);
         row.setTextColor(R.id.widget_row_value, theme.changeColor(value));
-        row.setOnClickPendingIntent(R.id.widget_row, WidgetUi.openApp(context, route(item)));
+        row.setOnClickPendingIntent(R.id.widget_row, openApp(
+            context, route(item), WidgetAnalytics.TARGET_ROW));
         return row;
+    }
+
+    private static PendingIntent openApp(Context context, String route, String target) {
+        return WidgetUi.openApp(context, route, WidgetAnalytics.FII_DII, target, null);
     }
 
     /** Same destination as the row has in the FII/DII card of the markets dashboard. */

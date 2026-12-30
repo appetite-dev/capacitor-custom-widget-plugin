@@ -8,28 +8,55 @@ func appURL(_ route: String) -> URL {
     URL(string: "stockedge:" + route) ?? URL(string: "stockedge:/app/markets")!
 }
 
-/// Title, status line and refresh button at the top of each widget.
-struct WidgetHeader: View {
+/// Title, status line and refresh button at the top of each widget, with room for tabs below them.
+struct WidgetHeader<Tabs: View>: View {
+    /// Name of the widget in analytics.
+    let widget: String
     let title: String
     let status: String
     let route: String
     let theme: WidgetTheme
+    @ViewBuilder let tabs: Tabs
 
     var body: some View {
-        HStack(alignment: .center) {
-            Link(destination: appURL(route)) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(theme.textPrimary)
-                    Text(status)
-                        .font(.system(size: 11))
-                        .foregroundColor(theme.textSecondary)
+        VStack(spacing: 0) {
+            HStack(alignment: .center) {
+                Link(destination: appURL(route)) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(title)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(theme.textPrimary)
+                        Text(status)
+                            .font(.system(size: 11))
+                            .foregroundColor(theme.textPrimary)
+                    }
+                    .lineLimit(1)
                 }
-                .lineLimit(1)
+                Spacer(minLength: 8)
+                RefreshButton(widget: widget, color: theme.textSecondary)
             }
-            Spacer(minLength: 8)
-            RefreshButton(color: theme.textSecondary)
+            .padding(.vertical, 10)
+            tabs
+        }
+        .padding(.horizontal, widgetPadding)
+        .background(theme.headerBackground)
+    }
+}
+
+/// Rows that share the rest of the height of the widget, with a line between them.
+struct WidgetRows<Item, Row: View>: View {
+    let items: [Item]
+    let theme: WidgetTheme
+    @ViewBuilder let row: (Item) -> Row
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                if index > 0 {
+                    theme.segmentBackground.frame(height: 1)
+                }
+                row(item).frame(maxHeight: .infinity)
+            }
         }
     }
 }
@@ -58,11 +85,15 @@ enum WidgetText {
 }
 
 extension View {
+    /// Space around everything below the header.
+    func widgetContent() -> some View {
+        padding(.horizontal, widgetPadding).padding(.bottom, 12)
+    }
+
     /// Fills the widget. iOS 17 and later want the background declared separately.
     @ViewBuilder
     func widgetBackground(_ color: Color) -> some View {
-        let content = padding(widgetPadding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        let content = frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         if #available(iOS 17.0, *) {
             content.containerBackground(color, for: .widget)
         } else {

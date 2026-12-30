@@ -47,15 +47,22 @@ final class WidgetUi {
         return new SimpleDateFormat("d MMM, h:mm a", INDIA).format(new Date(millis));
     }
 
-    /** Opens a route of the app, through its launcher activity so that no start-up check is skipped. */
-    static PendingIntent openApp(Context context, String route) {
+    /**
+     * Opens a route of the app, through its launcher activity so that no start-up check is skipped.
+     * Widget, target and tab are for analytics. Tab is null where it does not apply.
+     */
+    static PendingIntent openApp(
+        Context context, String route, String widget, String target, String tab) {
         Intent launcher = context.getPackageManager()
             .getLaunchIntentForPackage(context.getPackageName());
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("stockedge:" + route))
             .setComponent(launcher == null ? null : launcher.getComponent())
             .setPackage(context.getPackageName())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        return PendingIntent.getActivity(context, 0, intent, PENDING_INTENT_FLAGS);
+        WidgetAnalytics.markAppOpen(intent, widget, target, tab);
+        // Extras do not make pending intents distinct, so the request code has to.
+        int requestCode = (widget + "/" + target + "/" + tab).hashCode();
+        return PendingIntent.getActivity(context, requestCode, intent, PENDING_INTENT_FLAGS);
     }
 
     /** Sends an action to a widget provider. The path keeps the pending intents distinct. */

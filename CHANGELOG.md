@@ -2,16 +2,30 @@
 
 The major version follows the Capacitor major version: 8.x of this plugin is for Capacitor 8.
 
+## 8.1.0 (30 Dec, 2026)
+
+- Added
+    - Analytics: the widgets record added, removed, tab changed, type changed, refreshed and app opened (app opened on Android only)
+    - `WidgetConfig.getAnalytics`, which gives the app these events and the widgets that are on the home screen, so that it can send them to its own analytics
+    - A background colour for the header of both widgets, in each theme of the app. The tabs of Trending Stocks are part of the header
+    - A line between the rows of both widgets
+- Changed
+    - The rows fill the height of the widget, without empty space at the bottom
+    - Android: the text of the rows is larger when there is room, and rows that do not fit are left out instead of cut off
+    - iOS: larger text in the Latest FII/DII Activity widget
+
 ## 8.0.1 (30 Dec, 2026)
 
 - Changed
-    - The author is the same as in `se-youtube-player`
+    - The author is the same as in `se-youtube-player`, in `package.json` and `SeHomeWidgets.podspec`
+    - No change to the widgets
 
 ## 8.0.0 (30 Dec, 2026)
 
 First release.
 
 - Added
+    - Android widgets, and a first version of the same widgets for iOS
     - Latest FII/DII Activity widget
     - Trending Stocks widget, with the Price Movers, Volume Shockers, 52 Week High Low and All Time High Low tabs on one line
     - `WidgetConfig.setConfig`, which gives the widgets the API base path and the theme of the app (Light, Dark, High Contrast)

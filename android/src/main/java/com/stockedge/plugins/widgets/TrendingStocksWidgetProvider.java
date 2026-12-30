@@ -30,6 +30,9 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
     private static final String ACTION_SELECT_TAB = "com.stockedge.plugins.widgets.SELECT_TAB";
     private static final String ACTION_SELECT_TYPE = "com.stockedge.plugins.widgets.SELECT_TYPE";
     private static final int MAX_STOCKS = 5;
+    private static final int OTHER_HEIGHT = 99; // of all but the rows and the types, in dp
+    private static final int TYPES_HEIGHT = 34;
+    private static final int ROW_HEIGHT = 34; // the least a row needs, in dp
     private static final int TYPE_FIRST = 1; // Gainers / High
     private static final int TYPE_SECOND = 2; // Losers / Low
 
@@ -48,27 +51,50 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             int widgetId = Integer.parseInt(path.get(1));
             int value = Integer.parseInt(path.get(2));
             if (ACTION_SELECT_TAB.equals(action)) {
-                WidgetStore.setTab(context, widgetId, value);
+                selectTab(context, widgetId, value);
             } else {
-                WidgetStore.setType(context, widgetId, WidgetStore.getTab(context, widgetId), value);
+                selectType(context, widgetId, value);
             }
-            AppWidgetManager.getInstance(context)
-                .updateAppWidget(widgetId, render(context, widgetId, Collections.emptySet()));
+            render(context, widgetId, Collections.emptySet());
+        }
+        if (!isSelection) {
+            WidgetAnalytics.record(context, WidgetAnalytics.REFRESHED,
+                WidgetAnalytics.TRENDING_STOCKS, null, null);
         }
         WidgetRefreshJobService.schedule(
             context, WidgetRefreshJobService.JOB_TRENDING_STOCKS, true);
     }
 
+    private static void selectTab(Context context, int widgetId, int index) {
+        TrendingTab previous = WidgetStore.getTab(context, widgetId);
+        WidgetStore.setTab(context, widgetId, index);
+        TrendingTab tab = WidgetStore.getTab(context, widgetId);
+        if (tab != previous) {
+            WidgetAnalytics.record(context, WidgetAnalytics.TAB_CHANGED,
+                WidgetAnalytics.TRENDING_STOCKS, tab.section, null);
+        }
+    }
+
+    private static void selectType(Context context, int widgetId, int type) {
+        TrendingTab tab = WidgetStore.getTab(context, widgetId);
+        if (type != WidgetStore.getType(context, widgetId, tab)) {
+            WidgetStore.setType(context, widgetId, tab, type);
+            WidgetAnalytics.record(context, WidgetAnalytics.TYPE_CHANGED,
+                WidgetAnalytics.TRENDING_STOCKS, tab.section, tab.typeName(type));
+        }
+    }
+
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] widgetIds) {
+        WidgetAnalytics.recordAdded(context, WidgetAnalytics.TRENDING_STOCKS, widgetIds);
         updateAll(context);
     }
 
-    /** The widget was resized, so another number of tabs may fit. */
+    /** The widget was resized, so another number of tabs and rows may fit. */
     @Override
     public void onAppWidgetOptionsChanged(
         Context context, AppWidgetManager manager, int widgetId, Bundle options) {
-        manager.updateAppWidget(widgetId, render(context, widgetId, Collections.emptySet()));
+        render(context, widgetId, Collections.emptySet());
     }
 
     @Override
@@ -76,6 +102,11 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         for (int widgetId : widgetIds) {
             WidgetStore.removeWidget(context, widgetId);
         }
+        WidgetAnalytics.recordRemoved(context, WidgetAnalytics.TRENDING_STOCKS, widgetIds);
+    }
+
+    static boolean isInstalled(Context context) {
+        return widgetIds(context).length > 0;
     }
 
     /** Draws the last known data, then downloads the latest. */
@@ -104,13 +135,18 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
     }
 
     static void renderAll(Context context, Set<String> failedUrls) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (int widgetId : widgetIds(context)) {
-            manager.updateAppWidget(widgetId, render(context, widgetId, failedUrls));
+            render(context, widgetId, failedUrls);
         }
     }
 
-    private static RemoteViews render(Context context, int widgetId, Set<String> failedUrls) {
+    private static void render(Context context, int widgetId, Set<String> failedUrls) {
+        AppWidgetManager.getInstance(context).updateAppWidget(widgetId, WidgetSize.render(
+            context, widgetId, size -> views(context, widgetId, size, failedUrls)));
+    }
+
+    private static RemoteViews views(
+        Context context, int widgetId, WidgetSize size, Set<String> failedUrls) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_trending_stocks);
         TrendingTab tab = WidgetStore.getTab(context, widgetId);
         int type = WidgetStore.getType(context, widgetId, tab);
@@ -120,8 +156,8 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         views.removeAllViews(R.id.widget_rows);
         views.setTextViewText(R.id.widget_status, "");
         views.setViewVisibility(R.id.widget_message, View.VISIBLE);
-        views.setOnClickPendingIntent(R.id.widget_header,
-            WidgetUi.openApp(context, "/trending-stocks?section=" + tab.section));
+        views.setOnClickPendingIntent(R.id.widget_header, openApp(
+            context, "/trending-stocks?section=" + tab.section, WidgetAnalytics.TARGET_HEADER, tab));
 
         String apiBasePath = WidgetStore.getApiBasePath(context);
         if (apiBasePath == null) {
@@ -129,7 +165,8 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             views.setViewVisibility(R.id.widget_tabs, View.GONE);
             views.setViewVisibility(R.id.widget_types, View.GONE);
             views.setTextViewText(R.id.widget_message, context.getString(R.string.widget_open_app));
-            views.setOnClickPendingIntent(R.id.widget_message, WidgetUi.openApp(context, "/app/markets"));
+            views.setOnClickPendingIntent(R.id.widget_message, openApp(
+                context, "/app/markets", WidgetAnalytics.TARGET_MESSAGE, tab));
             return views;
         }
 
@@ -150,9 +187,13 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
 
         try {
             JSONArray stocks = new JSONArray(body);
+            int otherHeight = OTHER_HEIGHT + (tab.hasTypes() ? TYPES_HEIGHT : 0);
             int count = Math.min(stocks.length(), MAX_STOCKS);
-            for (int i = 0; i < count; i++) {
-                views.addView(R.id.widget_rows, row(context, stocks.getJSONObject(i), tab, type, theme));
+            int visible = size.visibleRows(count, otherHeight, ROW_HEIGHT);
+            float textScale = size.textScale(visible, otherHeight, ROW_HEIGHT);
+            for (int i = 0; i < Math.min(visible, count); i++) {
+                RemoteViews row = row(context, stocks.getJSONObject(i), tab, type, textScale, theme);
+                WidgetSize.addRow(context, views, row, i == 0, theme);
             }
             String time = WidgetUi.time(WidgetStore.getResponseTime(context, url));
             views.setTextViewText(R.id.widget_status, context.getString(
@@ -184,7 +225,7 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
                 tab.textViewId, isSelected ? theme.textPrimary : theme.textSecondary);
             views.setInt(tab.lineViewId, "setBackgroundColor",
                 isSelected ? theme.textPrimary : Color.TRANSPARENT);
-            views.setOnClickPendingIntent(tab.viewId, selectTab(context, widgetId, tab.ordinal()));
+            views.setOnClickPendingIntent(tab.viewId, tabIntent(context, widgetId, tab.ordinal()));
         }
         renderArrow(context, views, widgetId, R.id.widget_tabs_previous, strip.first - 1, theme);
         renderArrow(context, views, widgetId, R.id.widget_tabs_next, strip.last + 1, theme);
@@ -197,11 +238,11 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(viewId, hasTab ? View.VISIBLE : View.GONE);
         if (hasTab) {
             views.setInt(viewId, "setColorFilter", theme.textSecondary);
-            views.setOnClickPendingIntent(viewId, selectTab(context, widgetId, tabIndex));
+            views.setOnClickPendingIntent(viewId, tabIntent(context, widgetId, tabIndex));
         }
     }
 
-    private static PendingIntent selectTab(Context context, int widgetId, int tabIndex) {
+    private static PendingIntent tabIntent(Context context, int widgetId, int tabIndex) {
         return WidgetUi.broadcast(context, TrendingStocksWidgetProvider.class, ACTION_SELECT_TAB,
             "trending/" + widgetId + "/" + tabIndex);
     }
@@ -237,7 +278,8 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
     }
 
     private static RemoteViews row(
-        Context context, JSONObject stock, TrendingTab tab, int type, WidgetTheme theme) {
+        Context context, JSONObject stock, TrendingTab tab, int type, float textScale,
+        WidgetTheme theme) {
         RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_trending_stocks_row);
         row.setTextViewText(R.id.widget_row_name, stock.optString("Name"));
         row.setTextViewText(R.id.widget_row_detail, detail(context, stock, tab, type));
@@ -249,6 +291,10 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         row.setTextViewText(R.id.widget_row_change, stock.isNull("CZ")
             ? percent
             : WidgetUi.signed(stock.optDouble("CZ")) + " (" + percent + ")");
+        WidgetSize.setTextSize(row, R.id.widget_row_name, 13 * textScale);
+        WidgetSize.setTextSize(row, R.id.widget_row_detail, 11 * textScale);
+        WidgetSize.setTextSize(row, R.id.widget_row_value, 13 * textScale);
+        WidgetSize.setTextSize(row, R.id.widget_row_change, 11 * textScale);
         row.setTextColor(R.id.widget_row_name, theme.textPrimary);
         row.setTextColor(R.id.widget_row_detail, theme.textSecondary);
         row.setTextColor(R.id.widget_row_value, theme.textPrimary);
@@ -256,9 +302,16 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
 
         // The all time high/low API names the slug differently.
         String slug = stock.optString("Slug", stock.optString("SecuritySlug"));
-        row.setOnClickPendingIntent(R.id.widget_row, WidgetUi.openApp(context,
-            "/share/" + Uri.encode(slug) + "/" + stock.optLong("SecurityID") + "?section=prices"));
+        row.setOnClickPendingIntent(R.id.widget_row, openApp(context,
+            "/share/" + Uri.encode(slug) + "/" + stock.optLong("SecurityID") + "?section=prices",
+            WidgetAnalytics.TARGET_ROW, tab));
         return row;
+    }
+
+    private static PendingIntent openApp(
+        Context context, String route, String target, TrendingTab tab) {
+        return WidgetUi.openApp(
+            context, route, WidgetAnalytics.TRENDING_STOCKS, target, tab.section);
     }
 
     /** Second line of a stock: the figure the tab is about, or else the sector. */

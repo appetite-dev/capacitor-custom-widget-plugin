@@ -33,14 +33,19 @@ enum TrendingTab: Int, CaseIterable {
         }
     }
 
+    /// Section of the trending stocks page. Also the name of the tab in analytics.
+    var section: String {
+        switch self {
+        case .priceMovers: return "price-movers"
+        case .volumeShockers: return "volume-shockers"
+        case .week52HighLow: return "52-week-high-low"
+        case .allTimeHighLow: return "all-time-high-low"
+        }
+    }
+
     /// Page of the app with the full list.
     var route: String {
-        switch self {
-        case .priceMovers: return "/trending-stocks?section=price-movers"
-        case .volumeShockers: return "/trending-stocks?section=volume-shockers"
-        case .week52HighLow: return "/trending-stocks?section=52-week-high-low"
-        case .allTimeHighLow: return "/trending-stocks?section=all-time-high-low"
-        }
+        "/trending-stocks?section=" + section
     }
 
     func path(type: Int) -> String {

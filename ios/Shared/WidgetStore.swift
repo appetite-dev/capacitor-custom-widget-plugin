@@ -13,6 +13,10 @@ enum WidgetStore {
     private static let responseKeyPrefix = "widget_response_"
     private static let timeKeyPrefix = "widget_time_"
 
+    private static let eventsKey = "widget_events"
+    private static let installedKey = "widget_installed"
+    private static let maxEvents = 200 // for users who do not open the app for long
+
     private static let defaults = UserDefaults(suiteName: appGroup)
 
     /// Nil until the app has been opened once after installation.
@@ -55,6 +59,37 @@ enum WidgetStore {
     static func setResponse(_ body: Data, for url: String) {
         defaults?.set(body, forKey: responseKeyPrefix + url)
         defaults?.set(Date(), forKey: timeKeyPrefix + url)
+    }
+
+    // MARK: Analytics. Events are kept here until the app collects them.
+
+    static func record(_ name: String, widget: String, tab: String? = nil, type: String? = nil) {
+        var params = ["widget": widget]
+        params["tab"] = tab
+        params["type"] = type
+        let time = Int(Date().timeIntervalSince1970 * 1000)
+        var events = defaults?.array(forKey: eventsKey) ?? []
+        events.append(["name": name, "time": time, "params": params] as [String: Any])
+        defaults?.set(Array(events.suffix(maxEvents)), forKey: eventsKey)
+    }
+
+    /// Returns the recorded events and forgets them.
+    static func takeEvents() -> [Any] {
+        let events = defaults?.array(forKey: eventsKey) ?? []
+        defaults?.removeObject(forKey: eventsKey)
+        return events
+    }
+
+    /// iOS does not tell when a widget is added or removed, so compare with the last known ones.
+    static func recordInstalled(_ installed: [String]) {
+        let known = defaults?.stringArray(forKey: installedKey) ?? []
+        for widget in installed where !known.contains(widget) {
+            record("widget_added", widget: widget)
+        }
+        for widget in known where !installed.contains(widget) {
+            record("widget_removed", widget: widget)
+        }
+        defaults?.set(installed, forKey: installedKey)
     }
 
     static var trendingTab: Int {

@@ -89,19 +89,20 @@ private struct FiiDiiView: View {
 
         VStack(alignment: .leading, spacing: 8) {
             WidgetHeader(
-                title: "Latest FII/DII Activity", status: status(response),
-                route: "/fii-activity?section=daywise", theme: theme)
-            if let response = response, !response.items.isEmpty {
-                Text("Net Buy/(Sell) in Rs. Crores")
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                ForEach(Array(response.items.enumerated()), id: \.offset) { _, item in
-                    row(item, theme)
+                widget: "fii_dii", title: "Latest FII/DII Activity", status: status(response),
+                route: "/fii-activity?section=daywise", theme: theme) {}
+            VStack(alignment: .leading, spacing: 4) {
+                if let response = response, !response.items.isEmpty {
+                    Text("Net Buy/(Sell) in Rs. Crores")
+                        .font(.system(size: 11))
+                        .foregroundColor(theme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    WidgetRows(items: response.items, theme: theme) { row($0, theme) }
+                } else {
+                    WidgetMessage(text: message(response), theme: theme)
                 }
-            } else {
-                WidgetMessage(text: message(response), theme: theme)
             }
+            .widgetContent()
         }
         .widgetBackground(theme.background)
         .widgetURL(appURL(content.isConfigured ? "/fii-activity?section=daywise" : "/app/markets"))
@@ -112,15 +113,17 @@ private struct FiiDiiView: View {
         return Link(destination: appURL(item.route)) {
             HStack {
                 Text(item.name ?? "")
-                    .font(.system(size: 13))
+                    .font(.system(size: 15))
                     .foregroundColor(theme.textPrimary)
                 Spacer(minLength: 8)
                 Text(WidgetFormat.signed(value))
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundColor(theme.changeColor(value))
             }
             .lineLimit(1)
-            .padding(.vertical, 4)
+            .minimumScaleFactor(0.8)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
         }
     }
 

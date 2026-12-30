@@ -23,199 +23,229 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingStart="12dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="8dp">
-        <LinearLayout
+        android:layout_margin="1dp"
+        android:orientation="vertical">
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content">
+            <ImageView
+                android:id="@+id/widget_header_background"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_header_background" />
             <LinearLayout
-                android:id="@+id/widget_header"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:orientation="vertical">
-                <TextView
-                    android:id="@+id/widget_title"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/widget_trending_title"
-                    android:textColor="@color/widget_default_text"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/widget_status"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="4dp"
+                    android:paddingBottom="4dp">
+                    <LinearLayout
+                        android:id="@+id/widget_header"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:id="@+id/widget_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/widget_trending_title"
+                            android:textColor="@color/widget_default_text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/widget_status"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/widget_default_text"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                    <ImageView
+                        android:id="@+id/widget_refresh"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:contentDescription="@string/widget_refresh"
+                        android:scaleType="center"
+                        android:src="@drawable/widget_ic_refresh" />
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/widget_tabs"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_default_text"
-                    android:textSize="11sp" />
+                    android:layout_height="36dp"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp">
+                    <ImageView
+                        android:id="@+id/widget_tabs_previous"
+                        android:layout_width="@dimen/widget_tab_arrow"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/widget_previous_tab"
+                        android:scaleType="center"
+                        android:src="@drawable/widget_ic_previous"
+                        android:visibility="gone" />
+                    <LinearLayout
+                        android:id="@+id/widget_tab_price_movers"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:id="@+id/widget_tab_price_movers_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/widget_tab_padding"
+                            android:paddingEnd="@dimen/widget_tab_padding"
+                            android:text="@string/widget_price_movers"
+                            android:textColor="@color/widget_default_text"
+                            android:textSize="@dimen/widget_tab_text" />
+                        <FrameLayout
+                            android:id="@+id/widget_tab_price_movers_line"
+                            android:layout_width="match_parent"
+                            android:layout_height="3dp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/widget_tab_volume_shockers"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:id="@+id/widget_tab_volume_shockers_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/widget_tab_padding"
+                            android:paddingEnd="@dimen/widget_tab_padding"
+                            android:text="@string/widget_volume_shockers"
+                            android:textColor="@color/widget_default_text"
+                            android:textSize="@dimen/widget_tab_text" />
+                        <FrameLayout
+                            android:id="@+id/widget_tab_volume_shockers_line"
+                            android:layout_width="match_parent"
+                            android:layout_height="3dp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/widget_tab_52_week"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:id="@+id/widget_tab_52_week_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/widget_tab_padding"
+                            android:paddingEnd="@dimen/widget_tab_padding"
+                            android:text="@string/widget_52_week"
+                            android:textColor="@color/widget_default_text"
+                            android:textSize="@dimen/widget_tab_text" />
+                        <FrameLayout
+                            android:id="@+id/widget_tab_52_week_line"
+                            android:layout_width="match_parent"
+                            android:layout_height="3dp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/widget_tab_all_time"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:id="@+id/widget_tab_all_time_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/widget_tab_padding"
+                            android:paddingEnd="@dimen/widget_tab_padding"
+                            android:text="@string/widget_all_time"
+                            android:textColor="@color/widget_default_text"
+                            android:textSize="@dimen/widget_tab_text" />
+                        <FrameLayout
+                            android:id="@+id/widget_tab_all_time_line"
+                            android:layout_width="match_parent"
+                            android:layout_height="3dp" />
+                    </LinearLayout>
+                    <ImageView
+                        android:id="@+id/widget_tabs_next"
+                        android:layout_width="@dimen/widget_tab_arrow"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/widget_next_tab"
+                        android:scaleType="center"
+                        android:src="@drawable/widget_ic_next"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
-            <ImageView
-                android:id="@+id/widget_refresh"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:contentDescription="@string/widget_refresh"
-                android:scaleType="center"
-                android:src="@drawable/widget_ic_refresh" />
-        </LinearLayout>
+        </FrameLayout>
         <LinearLayout
-            android:id="@+id/widget_tabs"
             android:layout_width="match_parent"
-            android:layout_height="36dp"
-            android:orientation="horizontal">
-            <ImageView
-                android:id="@+id/widget_tabs_previous"
-                android:layout_width="@dimen/widget_tab_arrow"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/widget_previous_tab"
-                android:scaleType="center"
-                android:src="@drawable/widget_ic_previous"
-                android:visibility="gone" />
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingStart="12dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp">
             <LinearLayout
-                android:id="@+id/widget_tab_price_movers"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:id="@+id/widget_types"
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal"
+                android:padding="2dp">
                 <TextView
-                    android:id="@+id/widget_tab_price_movers_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
+                    android:id="@+id/widget_type_first"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="@dimen/widget_tab_padding"
-                    android:paddingEnd="@dimen/widget_tab_padding"
-                    android:text="@string/widget_price_movers"
                     android:textColor="@color/widget_default_text"
-                    android:textSize="@dimen/widget_tab_text" />
-                <FrameLayout
-                    android:id="@+id/widget_tab_price_movers_line"
-                    android:layout_width="match_parent"
-                    android:layout_height="3dp" />
-            </LinearLayout>
-            <LinearLayout
-                android:id="@+id/widget_tab_volume_shockers"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                    android:textSize="12sp" />
                 <TextView
-                    android:id="@+id/widget_tab_volume_shockers_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
+                    android:id="@+id/widget_type_second"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="@dimen/widget_tab_padding"
-                    android:paddingEnd="@dimen/widget_tab_padding"
-                    android:text="@string/widget_volume_shockers"
                     android:textColor="@color/widget_default_text"
-                    android:textSize="@dimen/widget_tab_text" />
-                <FrameLayout
-                    android:id="@+id/widget_tab_volume_shockers_line"
-                    android:layout_width="match_parent"
-                    android:layout_height="3dp" />
+                    android:textSize="12sp" />
             </LinearLayout>
             <LinearLayout
-                android:id="@+id/widget_tab_52_week"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
+                android:id="@+id/widget_rows"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
                 android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/widget_tab_52_week_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="@dimen/widget_tab_padding"
-                    android:paddingEnd="@dimen/widget_tab_padding"
-                    android:text="@string/widget_52_week"
-                    android:textColor="@color/widget_default_text"
-                    android:textSize="@dimen/widget_tab_text" />
-                <FrameLayout
-                    android:id="@+id/widget_tab_52_week_line"
-                    android:layout_width="match_parent"
-                    android:layout_height="3dp" />
-            </LinearLayout>
-            <LinearLayout
-                android:id="@+id/widget_tab_all_time"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/widget_tab_all_time_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="@dimen/widget_tab_padding"
-                    android:paddingEnd="@dimen/widget_tab_padding"
-                    android:text="@string/widget_all_time"
-                    android:textColor="@color/widget_default_text"
-                    android:textSize="@dimen/widget_tab_text" />
-                <FrameLayout
-                    android:id="@+id/widget_tab_all_time_line"
-                    android:layout_width="match_parent"
-                    android:layout_height="3dp" />
-            </LinearLayout>
-            <ImageView
-                android:id="@+id/widget_tabs_next"
-                android:layout_width="@dimen/widget_tab_arrow"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/widget_next_tab"
-                android:scaleType="center"
-                android:src="@drawable/widget_ic_next"
-                android:visibility="gone" />
-        </LinearLayout>
-        <LinearLayout
-            android:id="@+id/widget_types"
-            android:layout_width="match_parent"
-            android:layout_height="28dp"
-            android:layout_marginTop="6dp"
-            android:orientation="horizontal"
-            android:padding="2dp">
+                android:orientation="vertical" />
             <TextView
-                android:id="@+id/widget_type_first"
-                android:layout_width="0dp"
+                android:id="@+id/widget_message"
+                android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
                 android:gravity="center"
+                android:text="@string/widget_loading"
                 android:textColor="@color/widget_default_text"
-                android:textSize="12sp" />
-            <TextView
-                android:id="@+id/widget_type_second"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:textColor="@color/widget_default_text"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
-        <LinearLayout
-            android:id="@+id/widget_rows"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-        <TextView
-            android:id="@+id/widget_message"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="@string/widget_loading"
-            android:textColor="@color/widget_default_text"
-            android:textSize="13sp" />
     </LinearLayout>
 </FrameLayout>

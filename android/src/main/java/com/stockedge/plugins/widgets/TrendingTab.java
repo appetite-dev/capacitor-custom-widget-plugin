@@ -39,6 +39,14 @@ enum TrendingTab {
         return typeParam != null;
     }
 
+    /** Name of a type for analytics. */
+    String typeName(int type) {
+        if (this == PRICE_MOVERS) {
+            return type == 1 ? "gainers" : "losers";
+        }
+        return type == 1 ? "high" : "low";
+    }
+
     String url(String apiBasePath, int type) {
         String url = apiBasePath + "/Api/MarketHomeDashboardApi/" + endpoint + "?lang=en";
         return hasTypes() ? url + "&" + typeParam + "=" + type : url;

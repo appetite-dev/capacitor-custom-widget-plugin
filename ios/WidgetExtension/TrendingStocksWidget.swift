@@ -117,21 +117,24 @@ private struct TrendingStocksView: View {
 
         VStack(alignment: .leading, spacing: 8) {
             WidgetHeader(
-                title: "Trending Stocks", status: status(hasStocks: stocks != nil),
-                route: entry.tab.route, theme: theme)
-            if content.isConfigured {
-                TrendingTabsView(selected: entry.tab, theme: theme)
-                if let names = entry.tab.typeNames {
+                widget: "trending_stocks", title: "Trending Stocks",
+                status: status(hasStocks: stocks != nil),
+                route: entry.tab.route, theme: theme) {
+                if content.isConfigured {
+                    TrendingTabsView(selected: entry.tab, theme: theme)
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                if content.isConfigured, let names = entry.tab.typeNames {
                     types(names, theme)
                 }
-            }
-            if let stocks = stocks, !stocks.isEmpty {
-                ForEach(Array(stocks.prefix(maxStocks).enumerated()), id: \.offset) { _, stock in
-                    row(stock, theme)
+                if let stocks = stocks, !stocks.isEmpty {
+                    WidgetRows(items: Array(stocks.prefix(maxStocks)), theme: theme) { row($0, theme) }
+                } else {
+                    WidgetMessage(text: message(hasStocks: stocks != nil), theme: theme)
                 }
-            } else {
-                WidgetMessage(text: message(hasStocks: stocks != nil), theme: theme)
             }
+            .widgetContent()
         }
         .widgetBackground(theme.background)
         .widgetURL(appURL(content.isConfigured ? entry.tab.route : "/app/markets"))
@@ -180,6 +183,8 @@ private struct TrendingStocksView: View {
                 .font(.system(size: 11))
             }
             .lineLimit(1)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
         }
     }
 

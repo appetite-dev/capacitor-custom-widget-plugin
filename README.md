@@ -8,7 +8,7 @@ Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Re
 ## Install
 
 ```bash
-npm install github:appetite-dev/capacitor-custom-widget-plugin#v8.0.1
+npm install github:appetite-dev/capacitor-custom-widget-plugin#v8.1.0
 npx cap sync
 ```
 
@@ -28,6 +28,35 @@ await WidgetConfig.setConfig({ apiBasePath: 'https://api.example.com', theme: 'd
 
 Call it when the app starts and whenever the theme changes. Until the first call the widgets ask the
 user to open the app, because they have no API base path.
+
+## Analytics
+
+The plugin has no analytics of its own. It records what users do with the widgets, also while the app is
+closed, and hands it over when the app asks:
+
+```ts
+const { events, installed } = await WidgetConfig.getAnalytics();
+```
+
+Call it when the app starts and whenever it is opened again, and send the events to the analytics of the
+app. Each event is returned once. Only the last 200 are kept.
+
+| Event                 | When                                          | Params                      |
+| --------------------- | --------------------------------------------- | --------------------------- |
+| `widget_added`        | A widget was put on the home screen           | `widget`                    |
+| `widget_removed`      | A widget was removed                          | `widget`                    |
+| `widget_tab_changed`  | Another tab was selected                      | `widget`, `tab`             |
+| `widget_type_changed` | Gainers/Losers or High/Low was switched       | `widget`, `tab`, `type`     |
+| `widget_refreshed`    | Refresh was tapped                            | `widget`                    |
+| `widget_app_opened`   | A tap on the widget opened the app            | `widget`, `target`, `tab`   |
+
+- `widget`: `fii_dii` or `trending_stocks`
+- `tab`: the tab after the tap, such as `price-movers`
+- `target`: `header`, `row` or `message`
+- `time`: when it happened, which is earlier than when the app sends it
+- `installed`: the widgets that are on the home screen now
+
+iOS does not report `widget_app_opened` yet, and notices added and removed widgets only when the app asks.
 
 ## What the app must provide
 
@@ -72,6 +101,7 @@ shows the ones that do, with arrows to the others.
   - `TabStrip`: decides which tabs fit
   - `WidgetRefreshJobService`: downloads the data in the background
   - `WidgetTheme`: the colours of each app theme
+  - `WidgetAnalytics`: keeps the events until the app collects them
 - `ios/Sources/WidgetConfigPlugin/`: receives `setConfig`, runs inside the app
 - `ios/Shared/`: storage used by the app and by the widgets
 - `ios/WidgetExtension/`: the widgets
