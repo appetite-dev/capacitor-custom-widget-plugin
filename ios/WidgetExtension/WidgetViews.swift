@@ -32,10 +32,12 @@ struct WidgetHeader<Tabs: View>: View {
                     }
                     .lineLimit(1)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
-                RefreshButton(widget: widget, color: theme.textSecondary)
+                RefreshButton(widget: widget, title: title, color: theme.textSecondary)
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, 4)
             tabs
         }
         .padding(.horizontal, widgetPadding)

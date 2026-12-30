@@ -7,7 +7,7 @@ struct WidgetTheme {
     let textSecondary: Color // --se-grey-medium
     let positive: Color // --se-positive
     let negative: Color // --se-negetive
-    let headerBackground: Color // --se-button-group-active-background
+    let headerBackground: Color // --se-header in light, --se-button-group-active-background in the others
     let segmentBackground: Color // --se-segment-background
     let segmentSelected: Color // --se-segment-indicator-color
     let segmentSelectedText: Color // --se-button-bar-text-active
@@ -25,7 +25,7 @@ struct WidgetTheme {
     private static let light = WidgetTheme(
         background: Color(hex: 0xFFFFFF), textPrimary: Color(hex: 0x1B1B1B),
         textSecondary: Color(hex: 0x707070), positive: Color(hex: 0x027A48),
-        negative: Color(hex: 0xD31D23), headerBackground: Color(hex: 0xDEEEFF),
+        negative: Color(hex: 0xD31D23), headerBackground: Color(hex: 0xEAEAEA),
         segmentBackground: Color(hex: 0xEEEEEE),
         segmentSelected: Color(hex: 0xFFFFFF), segmentSelectedText: Color(hex: 0x1B1B1B),
         segmentText: Color(hex: 0x1B1B1B))

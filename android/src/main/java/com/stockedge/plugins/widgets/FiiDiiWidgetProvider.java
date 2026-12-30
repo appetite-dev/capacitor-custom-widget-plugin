@@ -109,6 +109,8 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         }
 
         views.setViewVisibility(R.id.widget_refresh, View.VISIBLE);
+        views.setContentDescription(R.id.widget_refresh, context.getString(
+            R.string.widget_refresh_named, context.getString(R.string.widget_fii_dii_title)));
         views.setOnClickPendingIntent(R.id.widget_refresh, WidgetUi.broadcast(
             context, FiiDiiWidgetProvider.class, WidgetUi.ACTION_REFRESH, "fii-dii/refresh"));
 
@@ -149,6 +151,9 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         double value = item.optDouble("Value", 0);
         row.setTextViewText(R.id.widget_row_name, item.optString("Name"));
         row.setTextViewText(R.id.widget_row_value, WidgetUi.signed(value));
+        row.setContentDescription(R.id.widget_row, context.getString(
+            value < 0 ? R.string.widget_net_sell : R.string.widget_net_buy,
+            item.optString("Name"), WidgetUi.number(Math.abs(value), 2)));
         WidgetSize.setTextSize(row, R.id.widget_row_name, 13 * textScale);
         WidgetSize.setTextSize(row, R.id.widget_row_value, 13 * textScale);
         row.setTextColor(R.id.widget_row_name, theme.textPrimary);

@@ -9,7 +9,7 @@ import android.widget.RemoteViews;
 enum WidgetTheme {
     LIGHT("light",
         0xFFFFFFFF, 0xFFFFFFFF, 0xFF1B1B1B, 0xFF707070, 0xFF027A48, 0xFFD31D23,
-        0xFFDEEEFF, 0xFFEEEEEE, 0xFFFFFFFF, 0xFF1B1B1B, 0xFF1B1B1B),
+        0xFFEAEAEA, 0xFFEEEEEE, 0xFFFFFFFF, 0xFF1B1B1B, 0xFF1B1B1B),
     DARK("dark",
         0xFF131722, 0xFF2B2A2A, 0xFFDCE0E5, 0xFFB7B9BE, 0xFF00AD93, 0xFFFE625D,
         0xFF112D43, 0xFF2F2F2F, 0xFF505050, 0xFFD1D4DC, 0xFFD1D4DC),
@@ -24,7 +24,7 @@ enum WidgetTheme {
     final int textSecondary; // --se-grey-medium
     final int positive; // --se-positive
     final int negative; // --se-negetive
-    final int headerBackground; // --se-button-group-active-background
+    final int headerBackground; // --se-header in light, --se-button-group-active-background in the others
     final int segmentBackground; // --se-segment-background
     final int segmentSelected; // --se-segment-indicator-color
     final int segmentSelectedText; // --se-button-bar-text-active

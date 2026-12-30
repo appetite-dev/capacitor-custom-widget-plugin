@@ -23,6 +23,17 @@
     <string name="widget_previous_tab">Previous tab</string>
     <string name="widget_next_tab">Next tab</string>
     <string name="widget_refresh">Refresh</string>
+    <!-- Read aloud by screen readers -->
+    <string name="widget_refresh_named">Refresh %1$s</string>
+    <string name="widget_tab_selected">%1$s tab, selected</string>
+    <string name="widget_tab_not_selected">%1$s tab</string>
+    <string name="widget_type_selected">%1$s, selected</string>
+    <string name="widget_net_buy">%1$s, net buy %2$s crore rupees</string>
+    <string name="widget_net_sell">%1$s, net sell %2$s crore rupees</string>
+    <string name="widget_price">%1$s rupees</string>
+    <string name="widget_up">up %1$s</string>
+    <string name="widget_down">down %1$s</string>
+    <string name="widget_percent">%1$s percent</string>
     <string name="widget_loading">Loading…</string>
     <string name="widget_updated">Updated %1$s</string>
     <string name="widget_update_failed">Couldn\'t update. Showing %1$s</string>

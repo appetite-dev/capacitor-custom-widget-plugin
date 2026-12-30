@@ -13,6 +13,7 @@ final class WidgetSize {
 
     private static final float MAX_TEXT_SCALE = 1.3f;
     private static final float WIDTH_FOR_NORMAL_TEXT = 280;
+    private static final int OTHER_TEXT_HEIGHT = 50; // text outside the rows, grows with the font size of the phone
 
     private final int width;
     private final int height;
@@ -45,7 +46,7 @@ final class WidgetSize {
         if (height == 0) { // not every launcher tells the size
             return count;
         }
-        int fitting = (int) ((height - otherHeight) / (rowHeight * fontScale));
+        int fitting = (int) (heightForRows(otherHeight) / (rowHeight * fontScale));
         return Math.max(1, Math.min(count, fitting));
     }
 
@@ -54,9 +55,13 @@ final class WidgetSize {
         if (height == 0 || visibleRows == 0) {
             return 1;
         }
-        float byHeight = (height - otherHeight) / (visibleRows * rowHeight * fontScale);
+        float byHeight = heightForRows(otherHeight) / (visibleRows * rowHeight * fontScale);
         float byWidth = width / WIDTH_FOR_NORMAL_TEXT;
         return Math.max(1, Math.min(MAX_TEXT_SCALE, Math.min(byHeight, byWidth)));
+    }
+
+    private float heightForRows(int otherHeight) {
+        return height - otherHeight - OTHER_TEXT_HEIGHT * Math.max(0, fontScale - 1);
     }
 
     /** Adds a row that shares the height of the widget with the other rows. */

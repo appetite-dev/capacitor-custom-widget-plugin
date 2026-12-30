@@ -125,6 +125,9 @@ private struct FiiDiiView: View {
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isLink)
+        .accessibilityLabel("\(item.name ?? ""), net \(value < 0 ? "sell" : "buy") \(WidgetFormat.number(abs(value))) crore rupees")
     }
 
     private func status(_ response: FiiDiiResponse?) -> String {

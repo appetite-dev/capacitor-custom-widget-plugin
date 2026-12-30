@@ -2,6 +2,15 @@
 
 The major version follows the Capacitor major version: 8.x of this plugin is for Capacitor 8.
 
+## 8.1.2 (30 Dec, 2026)
+
+- Added
+    - Accessibility: screen readers read each row as one sentence, say which tab and which of Gainers/Losers or High/Low is selected, and name the widget of each refresh button. High Contrast is the theme for accessible colours
+- Changed
+    - The header of the widgets is grey instead of blue in the Light theme
+    - The refresh button, the tabs and Gainers/Losers or High/Low are easier to tap (at least 48dp high on Android, larger on iOS)
+    - Android: the number of rows takes a large font size of the phone into account
+
 ## 8.1.1 (30 Dec, 2026)
 
 - Added

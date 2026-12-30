@@ -10,6 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:scaleType="fitXY"
         android:src="@drawable/widget_background" />
     <ImageView
@@ -18,6 +19,7 @@
         android:layout_height="match_parent"
         android:layout_margin="1dp"
         android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:scaleType="fitXY"
         android:src="@drawable/widget_background" />
     <LinearLayout
@@ -33,6 +35,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
+                android:importantForAccessibility="no"
                 android:scaleType="fitXY"
                 android:src="@drawable/widget_header_background" />
             <LinearLayout
@@ -40,12 +43,10 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="4dp"
-                android:paddingBottom="4dp">
+                android:paddingStart="12dp">
                 <LinearLayout
                     android:id="@+id/widget_header"
+                    android:accessibilityHeading="true"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -71,8 +72,8 @@
                 </LinearLayout>
                 <ImageView
                     android:id="@+id/widget_refresh"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:contentDescription="@string/widget_refresh"
                     android:scaleType="center"
                     android:src="@drawable/widget_ic_refresh" />
@@ -103,6 +104,7 @@
                 android:orientation="vertical" />
             <TextView
                 android:id="@+id/widget_message"
+                android:accessibilityLiveRegion="polite"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="center"

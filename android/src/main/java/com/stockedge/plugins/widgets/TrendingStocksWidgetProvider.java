@@ -11,6 +11,7 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.SpannableString;
+import android.text.TextUtils;
 import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -19,6 +20,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,8 +32,8 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
     private static final String ACTION_SELECT_TAB = "com.stockedge.plugins.widgets.SELECT_TAB";
     private static final String ACTION_SELECT_TYPE = "com.stockedge.plugins.widgets.SELECT_TYPE";
     private static final int MAX_STOCKS = 5;
-    private static final int OTHER_HEIGHT = 99; // of all but the rows and the types, in dp
-    private static final int TYPES_HEIGHT = 34;
+    private static final int OTHER_HEIGHT = 107; // of all but the rows and the types, in dp
+    private static final int TYPES_HEIGHT = 48;
     private static final int ROW_HEIGHT = 34; // the least a row needs, in dp
     private static final int TYPE_FIRST = 1; // Gainers / High
     private static final int TYPE_SECOND = 2; // Losers / Low
@@ -171,6 +173,8 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         }
 
         views.setViewVisibility(R.id.widget_refresh, View.VISIBLE);
+        views.setContentDescription(R.id.widget_refresh, context.getString(
+            R.string.widget_refresh_named, context.getString(R.string.widget_trending_title)));
         views.setOnClickPendingIntent(R.id.widget_refresh, WidgetUi.broadcast(
             context, TrendingStocksWidgetProvider.class, WidgetUi.ACTION_REFRESH, "trending/refresh"));
         renderTabs(context, views, widgetId, tab, theme);
@@ -223,6 +227,9 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(tab.textViewId, name);
             views.setTextColor(
                 tab.textViewId, isSelected ? theme.textPrimary : theme.textSecondary);
+            views.setContentDescription(tab.viewId, context.getString(
+                isSelected ? R.string.widget_tab_selected : R.string.widget_tab_not_selected,
+                context.getString(tab.nameId)));
             views.setInt(tab.lineViewId, "setBackgroundColor",
                 isSelected ? theme.textPrimary : Color.TRANSPARENT);
             views.setOnClickPendingIntent(tab.viewId, tabIntent(context, widgetId, tab.ordinal()));
@@ -259,15 +266,25 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             context.getString(isPriceMovers ? R.string.widget_gainers : R.string.widget_high));
         views.setTextViewText(R.id.widget_type_second,
             context.getString(isPriceMovers ? R.string.widget_losers : R.string.widget_low));
-        views.setInt(R.id.widget_types, "setBackgroundColor", theme.segmentBackground);
+        views.setInt(R.id.widget_type_first_bar, "setBackgroundColor", theme.segmentBackground);
+        views.setInt(R.id.widget_type_second_bar, "setBackgroundColor", theme.segmentBackground);
         renderType(views, R.id.widget_type_first, type == TYPE_FIRST, theme);
         renderType(views, R.id.widget_type_second, type == TYPE_SECOND, theme);
-        views.setOnClickPendingIntent(R.id.widget_type_first, WidgetUi.broadcast(
+        views.setContentDescription(R.id.widget_type_first_button, typeDescription(context,
+            isPriceMovers ? R.string.widget_gainers : R.string.widget_high, type == TYPE_FIRST));
+        views.setContentDescription(R.id.widget_type_second_button, typeDescription(context,
+            isPriceMovers ? R.string.widget_losers : R.string.widget_low, type == TYPE_SECOND));
+        views.setOnClickPendingIntent(R.id.widget_type_first_button, WidgetUi.broadcast(
             context, TrendingStocksWidgetProvider.class, ACTION_SELECT_TYPE,
             "trending/" + widgetId + "/" + TYPE_FIRST));
-        views.setOnClickPendingIntent(R.id.widget_type_second, WidgetUi.broadcast(
+        views.setOnClickPendingIntent(R.id.widget_type_second_button, WidgetUi.broadcast(
             context, TrendingStocksWidgetProvider.class, ACTION_SELECT_TYPE,
             "trending/" + widgetId + "/" + TYPE_SECOND));
+    }
+
+    private static String typeDescription(Context context, int nameId, boolean isSelected) {
+        String name = context.getString(nameId);
+        return isSelected ? context.getString(R.string.widget_type_selected, name) : name;
     }
 
     private static void renderType(
@@ -300,12 +317,36 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         row.setTextColor(R.id.widget_row_value, theme.textPrimary);
         row.setTextColor(R.id.widget_row_change, theme.changeColor(change));
 
+        row.setContentDescription(R.id.widget_row, description(context, stock, tab, type));
+
         // The all time high/low API names the slug differently.
         String slug = stock.optString("Slug", stock.optString("SecuritySlug"));
         row.setOnClickPendingIntent(R.id.widget_row, openApp(context,
             "/share/" + Uri.encode(slug) + "/" + stock.optLong("SecurityID") + "?section=prices",
             WidgetAnalytics.TARGET_ROW, tab));
         return row;
+    }
+
+    /** A stock as one sentence for screen readers, with words instead of signs and colours. */
+    private static String description(
+        Context context, JSONObject stock, TrendingTab tab, int type) {
+        List<String> parts = new ArrayList<>();
+        parts.add(stock.optString("Name"));
+        if (!stock.isNull("C")) {
+            parts.add(context.getString(
+                R.string.widget_price, WidgetUi.number(stock.optDouble("C"), 2)));
+        }
+        if (!stock.isNull("CZG")) {
+            double percent = stock.optDouble("CZG");
+            String percentText = context.getString(
+                R.string.widget_percent, WidgetUi.number(Math.abs(percent), 2));
+            String change = stock.isNull("CZ") ? percentText
+                : WidgetUi.number(Math.abs(stock.optDouble("CZ")), 2) + ", " + percentText;
+            parts.add(context.getString(
+                percent < 0 ? R.string.widget_down : R.string.widget_up, change));
+        }
+        parts.add(detail(context, stock, tab, type));
+        return TextUtils.join(", ", parts);
     }
 
     private static PendingIntent openApp(

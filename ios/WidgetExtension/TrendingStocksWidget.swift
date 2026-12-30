@@ -46,6 +46,20 @@ private struct TrendingStock: Decodable {
         return change.map { "\(WidgetFormat.signed($0)) (\(percent))" } ?? percent
     }
 
+    /// A stock as one sentence for VoiceOver, with words instead of signs and colours.
+    func spokenText(tab: TrendingTab, type: Int) -> String {
+        var parts = [name ?? ""]
+        if let close = close {
+            parts.append("\(WidgetFormat.number(close)) rupees")
+        }
+        if let percent = changePercent {
+            let amount = change.map { WidgetFormat.number(abs($0)) + ", " } ?? ""
+            parts.append("\(percent < 0 ? "down" : "up") \(amount)\(WidgetFormat.number(abs(percent))) percent")
+        }
+        parts.append(detail(tab: tab, type: type))
+        return parts.joined(separator: ", ")
+    }
+
     /// Second line of a stock: the figure the tab is about, or else the sector.
     func detail(tab: TrendingTab, type: Int) -> String {
         let isHigh = type == 1
@@ -155,10 +169,11 @@ private struct TrendingStocksView: View {
             Text(name)
                 .font(.system(size: 12))
                 .foregroundColor(isSelected ? theme.segmentSelectedText : theme.segmentText)
-                .frame(maxWidth: .infinity, minHeight: 24)
+                .frame(maxWidth: .infinity, minHeight: 28)
                 .background(isSelected ? theme.segmentSelected : theme.segmentBackground)
                 .contentShape(Rectangle())
         }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func row(_ stock: TrendingStock, _ theme: WidgetTheme) -> some View {
@@ -186,6 +201,9 @@ private struct TrendingStocksView: View {
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isLink)
+        .accessibilityLabel(stock.spokenText(tab: entry.tab, type: entry.type))
     }
 
     private func status(hasStocks: Bool) -> String {
@@ -225,7 +243,7 @@ private struct TrendingTabsView: View {
                 }
             }
         }
-        .frame(height: 30)
+        .frame(height: 40)
     }
 
     private func tabButton(_ tab: TrendingTab) -> some View {
@@ -244,6 +262,8 @@ private struct TrendingTabsView: View {
             }
             .contentShape(Rectangle())
         }
+        .accessibilityLabel("\(tab.name) tab")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func arrow(_ image: String, _ label: String, to tab: TrendingTab) -> some View {

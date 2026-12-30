@@ -79,6 +79,7 @@ struct SelectTrendingTypeIntent: AppIntent {
 
 struct RefreshButton: View {
     let widget: String
+    let title: String
     let color: Color
 
     var body: some View {
@@ -87,11 +88,11 @@ struct RefreshButton: View {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(color)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Refresh")
+            .accessibilityLabel("Refresh \(title)")
         }
     }
 }

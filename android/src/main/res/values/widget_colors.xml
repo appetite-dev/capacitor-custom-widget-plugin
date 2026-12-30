@@ -3,5 +3,5 @@
     <!-- Only for the preview in the widget picker, see WidgetTheme for the real colours -->
     <color name="widget_default_background">#FFFFFF</color>
     <color name="widget_default_text">#1B1B1B</color>
-    <color name="widget_default_header">#DEEEFF</color>
+    <color name="widget_default_header">#EAEAEA</color>
 </resources>
