@@ -2,6 +2,12 @@
 
 The major version follows the Capacitor major version: 8.x of this plugin is for Capacitor 8.
 
+## 8.1.1 (30 Dec, 2026)
+
+- Added
+    - Proprietary license, all rights reserved. The code can be viewed, but not used without written permission from StockEdge
+- No change to the widgets
+
 ## 8.1.0 (30 Dec, 2026)
 
 - Added
