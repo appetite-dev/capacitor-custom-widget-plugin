@@ -44,6 +44,13 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="12dp">
+                <ImageView
+                    android:id="@+id/widget_logo"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no" />
                 <LinearLayout
                     android:id="@+id/widget_header"
                     android:accessibilityHeading="true"
@@ -84,18 +91,7 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:paddingStart="12dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="8dp">
-            <TextView
-                android:id="@+id/widget_unit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:text="@string/widget_fii_dii_unit"
-                android:textColor="@color/widget_default_text"
-                android:textSize="11sp" />
+            android:padding="6dp">
             <LinearLayout
                 android:id="@+id/widget_rows"
                 android:layout_width="match_parent"

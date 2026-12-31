@@ -2,7 +2,10 @@
 <resources>
     <string name="widget_fii_dii_title">Latest FII/DII Activity</string>
     <string name="widget_fii_dii_description">Latest net buy and sell figures of FIIs and DIIs</string>
-    <string name="widget_fii_dii_unit">Net Buy/(Sell) in Rs. Crores</string>
+    <!-- The date of the figures and their unit -->
+    <string name="widget_fii_dii_status">%1$s  •  ₹ Crores</string>
+    <string name="widget_buy">▲ Net Buy</string>
+    <string name="widget_sell">▼ Net Sell</string>
     <string name="widget_fii_dii_empty">No FII/DII information found</string>
     <string name="widget_trending_title">Trending Stocks</string>
     <string name="widget_trending_description">Price movers, volume shockers and new highs and lows</string>

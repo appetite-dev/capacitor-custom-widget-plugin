@@ -3,6 +3,15 @@ import WidgetKit
 
 private let fiiDiiPath = "/Api/DailyDashboardApi/GetDailyFIIDIIActivities?lang=en"
 
+/// Shown in the widget gallery before there is real data.
+private let sampleFiiDii = """
+{"Date": "2026-12-30T00:00:00", "FIIDIIData": [
+{"Name": "FII Cash Market (Provisional)", "Value": -369.08, "MarketSegmentType": 1},
+{"Name": "DII Cash Market (Provisional)", "Value": 2479.38, "MarketSegmentType": 1},
+{"Name": "FII Index Futures", "Value": -890.53}, {"Name": "FII Index Options", "Value": -7494.48},
+{"Name": "FII Stock Futures", "Value": 2615.77}, {"Name": "FII Stock Options", "Value": -980.42}]}
+"""
+
 private struct FiiDiiResponse: Decodable {
     let date: String?
     let items: [FiiDiiItem]
@@ -57,13 +66,16 @@ struct FiiDiiProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (FiiDiiEntry) -> Void) {
-        completion(placeholder(in: context))
+        completion(context.isPreview
+            ? FiiDiiEntry(date: Date(), content: WidgetAPI.preview(fiiDiiPath, sample: sampleFiiDii))
+            : placeholder(in: context))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FiiDiiEntry>) -> Void) {
         WidgetAPI.load(fiiDiiPath) { content in
             let entry = FiiDiiEntry(date: Date(), content: content)
-            completion(Timeline(entries: [entry], policy: .after(WidgetAPI.nextRefresh)))
+            let response = content.body.flatMap { try? JSONDecoder().decode(FiiDiiResponse.self, from: $0) }
+            completion(Timeline(entries: [entry], policy: .after(UpdateSchedule.nextFiiDiiUpdate(figuresDate: response?.date))))
         }
     }
 }
@@ -93,11 +105,7 @@ private struct FiiDiiView: View {
                 route: "/fii-activity?section=daywise", theme: theme) {}
             VStack(alignment: .leading, spacing: 4) {
                 if let response = response, !response.items.isEmpty {
-                    Text("Net Buy/(Sell) in Rs. Crores")
-                        .font(.system(size: 11))
-                        .foregroundColor(theme.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    WidgetRows(items: response.items, theme: theme) { row($0, theme) }
+                    grid(response.items, theme)
                 } else {
                     WidgetMessage(text: message(response), theme: theme)
                 }
@@ -108,21 +116,53 @@ private struct FiiDiiView: View {
         .widgetURL(appURL(content.isConfigured ? "/fii-activity?section=daywise" : "/app/markets"))
     }
 
-    private func row(_ item: FiiDiiItem, _ theme: WidgetTheme) -> some View {
+    /// The cash market in large tiles, and the rest below it.
+    private func grid(_ items: [FiiDiiItem], _ theme: WidgetTheme) -> some View {
+        let rows = stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) }
+        return VStack(spacing: 8) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                let isLarge = index == 0 && row[0].marketSegmentType == 1
+                HStack(spacing: 8) {
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, item in
+                        tile(item, isLarge: isLarge, theme)
+                    }
+                }
+                .frame(minHeight: isLarge ? 96 : 0, maxHeight: .infinity)
+            }
+        }
+    }
+
+    private func tile(_ item: FiiDiiItem, isLarge: Bool, _ theme: WidgetTheme) -> some View {
         let value = item.value ?? 0
+        // "FII Cash Market (Provisional)" becomes a title and a line below it.
+        let parts = (item.name ?? "").split(separator: " ", maxSplits: 1).map(String.init)
         return Link(destination: appURL(item.route)) {
-            HStack {
-                Text(item.name ?? "")
-                    .font(.system(size: 15))
+            VStack(alignment: .leading, spacing: 2) {
+                if isLarge {
+                    HStack {
+                        Text(parts.first ?? "")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(theme.textPrimary)
+                        Spacer(minLength: 4)
+                        if value != 0 {
+                            WidgetPill(
+                                text: value > 0 ? "▲ Net Buy" : "▼ Net Sell",
+                                color: theme.background, background: theme.changeColor(value))
+                        }
+                    }
+                }
+                Text(isLarge ? (parts.count > 1 ? parts[1] : "") : item.name ?? "")
+                    .font(.system(size: isLarge ? 11 : 12))
                     .foregroundColor(theme.textPrimary)
-                Spacer(minLength: 8)
                 Text(WidgetFormat.signed(value))
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: isLarge ? 22 : 17, weight: .bold))
                     .foregroundColor(theme.changeColor(value))
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .frame(maxHeight: .infinity)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(theme.changeBackground(value)))
             .contentShape(Rectangle())
         }
         .accessibilityElement(children: .ignore)
@@ -133,7 +173,7 @@ private struct FiiDiiView: View {
     private func status(_ response: FiiDiiResponse?) -> String {
         guard let date = response?.date else { return "" }
         let shown = WidgetFormat.apiDate(date)
-        return content.failed ? WidgetText.updateFailed(shown) : shown
+        return content.failed ? WidgetText.updateFailed(shown) : "\(shown)  •  ₹ Crores"
     }
 
     private func message(_ response: FiiDiiResponse?) -> String {

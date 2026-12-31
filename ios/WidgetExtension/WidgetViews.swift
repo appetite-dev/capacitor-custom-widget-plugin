@@ -45,21 +45,33 @@ struct WidgetHeader<Tabs: View>: View {
     }
 }
 
-/// Rows that share the rest of the height of the widget, with a line between them.
+/// Rows that share the rest of the height of the widget.
 struct WidgetRows<Item, Row: View>: View {
     let items: [Item]
-    let theme: WidgetTheme
     @ViewBuilder let row: (Item) -> Row
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                if index > 0 {
-                    theme.segmentBackground.frame(height: 1)
-                }
+        VStack(spacing: 6) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 row(item).frame(maxHeight: .infinity)
             }
         }
+    }
+}
+
+/// Short text on a rounded background.
+struct WidgetPill: View {
+    let text: String
+    let color: Color
+    let background: Color
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .bold))
+            .foregroundColor(color)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: 8).fill(background))
     }
 }
 
@@ -89,7 +101,7 @@ enum WidgetText {
 extension View {
     /// Space around everything below the header.
     func widgetContent() -> some View {
-        padding(.horizontal, widgetPadding).padding(.bottom, 12)
+        padding(.horizontal, 10).padding(.bottom, 10)
     }
 
     /// Fills the widget. iOS 17 and later want the background declared separately.

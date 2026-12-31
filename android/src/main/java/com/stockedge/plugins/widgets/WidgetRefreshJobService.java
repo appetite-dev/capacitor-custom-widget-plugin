@@ -24,6 +24,9 @@ public class WidgetRefreshJobService extends JobService {
 
     static final int JOB_FII_DII = 71001;
     static final int JOB_TRENDING_STOCKS = 71002;
+    // The automatic updates have their own ids, so that they and a tap do not replace each other.
+    static final int JOB_FII_DII_AUTOMATIC = 71003;
+    static final int JOB_TRENDING_STOCKS_AUTOMATIC = 71004;
 
     private static final String TAG = "StockEdgeWidget";
     private static final int TIMEOUT_MS = 15000;
@@ -31,17 +34,26 @@ public class WidgetRefreshJobService extends JobService {
     // Job id to the run that is in progress. A stopped or replaced run is no longer in here.
     private final Map<Integer, JobParameters> runningJobs = new ConcurrentHashMap<>();
 
-    /**
-     * @param userInitiated true for a tap: it runs at once, and reports a failure when offline.
-     *                      Otherwise the job waits for a network connection.
-     */
-    static void schedule(Context context, int jobId, boolean userInitiated) {
+    /** For the next automatic update. It waits for a network connection. */
+    static void scheduleAt(Context context, int jobId, long time) {
+        JobInfo.Builder job = newJob(context, jobId)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setMinimumLatency(Math.max(0, time - System.currentTimeMillis()));
+        context.getSystemService(JobScheduler.class).schedule(job.build());
+    }
+
+    static boolean isScheduled(Context context, int jobId) {
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
-        if (!userInitiated) {
-            scheduler.schedule(
-                newJob(context, jobId).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
-            return;
-        }
+        return scheduler == null || scheduler.getPendingJob(jobId) != null;
+    }
+
+    static void cancel(Context context, int jobId) {
+        context.getSystemService(JobScheduler.class).cancel(jobId);
+    }
+
+    /** For a tap: it runs at once, and reports a failure when offline. */
+    static void scheduleNow(Context context, int jobId) {
+        JobScheduler scheduler = context.getSystemService(JobScheduler.class);
         // Android refuses an expedited job when the app has used up its quota. A normal job may
         // start a little later, but the tap is not lost.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
@@ -61,7 +73,8 @@ public class WidgetRefreshJobService extends JobService {
         runningJobs.put(params.getJobId(), params);
         new Thread(() -> {
             Context context = getApplicationContext();
-            boolean isFiiDii = params.getJobId() == JOB_FII_DII;
+            boolean isFiiDii = params.getJobId() == JOB_FII_DII
+                || params.getJobId() == JOB_FII_DII_AUTOMATIC;
             Set<String> urls = isFiiDii
                 ? FiiDiiWidgetProvider.requiredUrls(context)
                 : TrendingStocksWidgetProvider.requiredUrls(context);
@@ -85,6 +98,12 @@ public class WidgetRefreshJobService extends JobService {
                 TrendingStocksWidgetProvider.renderAll(context, failedUrls);
             }
             jobFinished(params, false);
+            // Not before the job has finished: this replaces a job with the same id.
+            if (isFiiDii) {
+                FiiDiiWidgetProvider.scheduleNext(context, true);
+            } else {
+                TrendingStocksWidgetProvider.scheduleNext(context, true);
+            }
         }, TAG).start();
         return true;
     }

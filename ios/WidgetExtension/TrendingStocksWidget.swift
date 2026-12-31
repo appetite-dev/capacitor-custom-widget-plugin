@@ -3,6 +3,14 @@ import WidgetKit
 
 private let maxStocks = 5
 
+/// Shown in the widget gallery before there is real data.
+private let sampleStocks = """
+[{"Name": "Hindustan Copper Ltd.", "SectorName": "Non - Ferrous Metals", "C": 376.35, "CZG": 8.13},
+{"Name": "Polycab India Ltd.", "SectorName": "Electricals", "C": 7293, "CZG": 8.05},
+{"Name": "KEI Industries Ltd.", "SectorName": "Electricals", "C": 3705, "CZG": 7.26},
+{"Name": "National Aluminium Company Ltd.", "SectorName": "Non - Ferrous Metals", "C": 286.85, "CZG": 5.67}]
+"""
+
 private struct TrendingStock: Decodable {
     let securityID: Int?
     let name: String?
@@ -42,8 +50,7 @@ private struct TrendingStock: Decodable {
     }
 
     var changeText: String {
-        let percent = changePercent.map { WidgetFormat.signed($0) + "%" } ?? "-"
-        return change.map { "\(WidgetFormat.signed($0)) (\(percent))" } ?? percent
+        changePercent.map { WidgetFormat.signed($0) + "%" } ?? "-"
     }
 
     /// A stock as one sentence for VoiceOver, with words instead of signs and colours.
@@ -96,7 +103,13 @@ struct TrendingStocksProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TrendingStocksEntry) -> Void) {
-        completion(placeholder(in: context))
+        guard context.isPreview else {
+            completion(placeholder(in: context))
+            return
+        }
+        completion(TrendingStocksEntry(
+            date: Date(), tab: .priceMovers, type: 1,
+            content: WidgetAPI.preview(TrendingTab.priceMovers.path(type: 1), sample: sampleStocks)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TrendingStocksEntry>) -> Void) {
@@ -104,7 +117,7 @@ struct TrendingStocksProvider: TimelineProvider {
         let type = WidgetStore.trendingType(tab: tab.rawValue)
         WidgetAPI.load(tab.path(type: type)) { content in
             let entry = TrendingStocksEntry(date: Date(), tab: tab, type: type, content: content)
-            completion(Timeline(entries: [entry], policy: .after(WidgetAPI.nextRefresh)))
+            completion(Timeline(entries: [entry], policy: .after(UpdateSchedule.nextStocksUpdate())))
         }
     }
 }
@@ -143,7 +156,7 @@ private struct TrendingStocksView: View {
                     types(names, theme)
                 }
                 if let stocks = stocks, !stocks.isEmpty {
-                    WidgetRows(items: Array(stocks.prefix(maxStocks)), theme: theme) { row($0, theme) }
+                    WidgetRows(items: Array(stocks.prefix(maxStocks))) { row($0, theme) }
                 } else {
                     WidgetMessage(text: message(hasStocks: stocks != nil), theme: theme)
                 }
@@ -160,7 +173,7 @@ private struct TrendingStocksView: View {
             typeButton(2, names.second, theme)
         }
         .padding(2)
-        .background(theme.segmentBackground)
+        .background(RoundedRectangle(cornerRadius: 8).fill(theme.segmentBackground))
     }
 
     private func typeButton(_ type: Int, _ name: String, _ theme: WidgetTheme) -> some View {
@@ -170,7 +183,7 @@ private struct TrendingStocksView: View {
                 .font(.system(size: 12))
                 .foregroundColor(isSelected ? theme.segmentSelectedText : theme.segmentText)
                 .frame(maxWidth: .infinity, minHeight: 28)
-                .background(isSelected ? theme.segmentSelected : theme.segmentBackground)
+                .background(RoundedRectangle(cornerRadius: 7).fill(isSelected ? theme.segmentSelected : Color.clear))
                 .contentShape(Rectangle())
         }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -178,27 +191,35 @@ private struct TrendingStocksView: View {
 
     private func row(_ stock: TrendingStock, _ theme: WidgetTheme) -> some View {
         Link(destination: appURL(stock.route)) {
-            VStack(spacing: 1) {
-                HStack {
+            HStack(spacing: 10) {
+                Text(String((stock.name ?? "").prefix(1)))
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(theme.avatarText)
+                    .frame(width: 32, height: 32)
+                    .background(Circle().fill(theme.avatarBackground))
+                VStack(alignment: .leading, spacing: 1) {
                     Text(stock.name ?? "")
-                    Spacer(minLength: 8)
-                    Text(stock.close.map { WidgetFormat.number($0) } ?? "-")
-                        .layoutPriority(1)
-                }
-                .font(.system(size: 13))
-                .foregroundColor(theme.textPrimary)
-                HStack {
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(theme.textPrimary)
                     Text(stock.detail(tab: entry.tab, type: entry.type))
+                        .font(.system(size: 11))
                         .foregroundColor(theme.textSecondary)
-                    Spacer(minLength: 8)
-                    Text(stock.changeText)
-                        .foregroundColor(theme.changeColor(stock.changePercent ?? 0))
-                        .layoutPriority(1)
                 }
-                .font(.system(size: 11))
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(stock.close.map { WidgetFormat.number($0) } ?? "-")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(theme.textPrimary)
+                    WidgetPill(
+                        text: stock.changeText, color: theme.changeColor(stock.changePercent ?? 0),
+                        background: theme.changeBackground(stock.changePercent ?? 0))
+                }
+                .layoutPriority(1)
             }
             .lineLimit(1)
+            .padding(.horizontal, 10)
             .frame(maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 12).fill(theme.cardBackground))
             .contentShape(Rectangle())
         }
         .accessibilityElement(children: .ignore)

@@ -2,6 +2,18 @@
 
 The major version follows the Capacitor major version: 8.x of this plugin is for Capacitor 8.
 
+## 8.2.0 (31 Dec, 2026)
+
+- Added
+    - The widget picker shows how the widgets look, instead of "Loading…"
+- Changed
+    - New design of the FII/DII widget: a grid of green and red tiles, with the cash market in large tiles marked Net Buy or Net Sell
+    - New design of the Trending Stocks widget: a card for each stock, with its first letter and the change in percent on a coloured label. The change in rupees is only read by screen readers
+    - Android: the headers show the icon of the app
+    - Trending Stocks updates every 5 minutes while the market is open (weekdays, 9:15 am to 3:30 pm), instead of every 30 minutes all day. Not outside market time
+    - FII/DII updates once a day: from 4 pm on weekdays it looks for the figures of that day every 30 minutes, and stops when it has them
+    - Exchange holidays count as weekdays. Android and iOS can delay an update to save battery. Refresh always works
+
 ## 8.1.3 (31 Dec, 2026)
 
 - Fixed

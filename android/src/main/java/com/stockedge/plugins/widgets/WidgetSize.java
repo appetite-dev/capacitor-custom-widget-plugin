@@ -2,6 +2,8 @@ package com.stockedge.plugins.widgets;
 
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.widget.RemoteViews;
@@ -64,15 +66,26 @@ final class WidgetSize {
         return height - otherHeight - OTHER_TEXT_HEIGHT * Math.max(0, fontScale - 1);
     }
 
-    /** Adds a row that shares the height of the widget with the other rows. */
-    static void addRow(
-        Context context, RemoteViews views, RemoteViews row, boolean isFirst, WidgetTheme theme) {
-        if (!isFirst) {
-            RemoteViews divider = new RemoteViews(context.getPackageName(), R.layout.widget_divider);
-            divider.setInt(R.id.widget_divider, "setBackgroundColor", theme.segmentBackground);
-            views.addView(R.id.widget_rows, divider);
+    /** Whether the rows can have this height in total. */
+    boolean hasRoomFor(int rowsHeight, int otherHeight) {
+        return height == 0 || heightForRows(otherHeight) >= rowsHeight * fontScale;
+    }
+
+    /** Whether there is room for decoration next to the text. */
+    boolean isWide() {
+        return width / fontScale >= WIDTH_FOR_NORMAL_TEXT;
+    }
+
+    /** Largest text size up to the wanted one, in sp, that keeps the text on one line. */
+    float fitText(String text, float size, float marginWidth, int columns) {
+        if (width == 0) {
+            return size;
         }
-        views.addView(R.id.widget_rows, row);
+        Paint paint = new Paint();
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        paint.setTextSize(size * fontScale); // in dp, like the width
+        float available = (float) width / columns - marginWidth;
+        return Math.min(size, size * available / paint.measureText(text));
     }
 
     static void setTextSize(RemoteViews row, int viewId, float size) {

@@ -57,7 +57,21 @@ public class WidgetConfigPlugin extends Plugin {
             WidgetStore.setTheme(getContext(), call.getString("theme"));
             FiiDiiWidgetProvider.updateAll(getContext());
             TrendingStocksWidgetProvider.updateAll(getContext());
+        } else {
+            restartUpdates();
         }
         call.resolve();
+    }
+
+    /** Android drops the planned updates when the user force stops the app. */
+    private void restartUpdates() {
+        if (!WidgetRefreshJobService.isScheduled(
+            getContext(), WidgetRefreshJobService.JOB_FII_DII_AUTOMATIC)) {
+            FiiDiiWidgetProvider.scheduleNext(getContext(), false);
+        }
+        if (!WidgetRefreshJobService.isScheduled(
+            getContext(), WidgetRefreshJobService.JOB_TRENDING_STOCKS_AUTOMATIC)) {
+            TrendingStocksWidgetProvider.scheduleNext(getContext(), false);
+        }
     }
 }

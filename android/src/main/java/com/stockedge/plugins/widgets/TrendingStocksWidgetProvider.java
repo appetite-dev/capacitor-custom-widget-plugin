@@ -31,9 +31,9 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
     private static final String ACTION_SELECT_TAB = "com.stockedge.plugins.widgets.SELECT_TAB";
     private static final String ACTION_SELECT_TYPE = "com.stockedge.plugins.widgets.SELECT_TYPE";
     private static final int MAX_STOCKS = 5;
-    private static final int OTHER_HEIGHT = 107; // of all but the rows and the types, in dp
+    private static final int OTHER_HEIGHT = 110; // of all but the rows and the types, in dp
     private static final int TYPES_HEIGHT = 48;
-    private static final int ROW_HEIGHT = 34; // the least a row needs, in dp
+    private static final int ROW_HEIGHT = 48; // the least a row needs, in dp
     private static final int TYPE_FIRST = 1; // Gainers / High
     private static final int TYPE_SECOND = 2; // Losers / Low
 
@@ -62,8 +62,7 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             WidgetAnalytics.record(context, WidgetAnalytics.REFRESHED,
                 WidgetAnalytics.TRENDING_STOCKS, null, null);
         }
-        WidgetRefreshJobService.schedule(
-            context, WidgetRefreshJobService.JOB_TRENDING_STOCKS, true);
+        WidgetRefreshJobService.scheduleNow(context, WidgetRefreshJobService.JOB_TRENDING_STOCKS);
     }
 
     private static void selectTab(Context context, int widgetId, int index) {
@@ -106,20 +105,41 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         WidgetAnalytics.recordRemoved(context, WidgetAnalytics.TRENDING_STOCKS, widgetIds);
     }
 
+    /** The last widget was removed. */
+    @Override
+    public void onDisabled(Context context) {
+        WidgetRefreshJobService.cancel(context, WidgetRefreshJobService.JOB_TRENDING_STOCKS_AUTOMATIC);
+    }
+
     static boolean isInstalled(Context context) {
         return widgetIds(context).length > 0;
     }
 
-    /** Draws the last known data, then downloads the latest. */
+    /** Draws the last known data, and downloads the latest when it is time for that. */
     static void updateAll(Context context) {
         if (widgetIds(context).length == 0) {
             return;
         }
         renderAll(context, Collections.emptySet());
-        if (WidgetStore.getApiBasePath(context) != null) {
-            WidgetRefreshJobService.schedule(
-                context, WidgetRefreshJobService.JOB_TRENDING_STOCKS, false);
+        scheduleNext(context, false);
+    }
+
+    /** @param justTried true right after a download, also when it failed */
+    static void scheduleNext(Context context, boolean justTried) {
+        Set<String> urls = requiredUrls(context);
+        if (urls.isEmpty()) {
+            return;
         }
+        long now = System.currentTimeMillis();
+        long lastTry = now;
+        if (!justTried) {
+            for (String url : urls) {
+                lastTry = Math.min(lastTry, WidgetStore.getResponseTime(context, url));
+            }
+        }
+        WidgetRefreshJobService.scheduleAt(context,
+            WidgetRefreshJobService.JOB_TRENDING_STOCKS_AUTOMATIC,
+            UpdateSchedule.nextStocksUpdate(lastTry, now));
     }
 
     /** Only the lists that are on screen are downloaded, not every tab. */
@@ -153,7 +173,7 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         int type = WidgetStore.getType(context, widgetId, tab);
         WidgetTheme theme = WidgetStore.getTheme(context);
 
-        theme.applyTo(views);
+        theme.applyTo(context, views);
         views.removeAllViews(R.id.widget_rows);
         views.setTextViewText(R.id.widget_status, "");
         views.setViewVisibility(R.id.widget_message, View.VISIBLE);
@@ -195,8 +215,8 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             int visible = size.visibleRows(count, otherHeight, ROW_HEIGHT);
             float textScale = size.textScale(visible, otherHeight, ROW_HEIGHT);
             for (int i = 0; i < Math.min(visible, count); i++) {
-                RemoteViews row = row(context, stocks.getJSONObject(i), tab, type, textScale, theme);
-                WidgetSize.addRow(context, views, row, i == 0, theme);
+                views.addView(R.id.widget_rows,
+                    row(context, stocks.getJSONObject(i), tab, type, textScale, size.isWide(), theme));
             }
             String time = WidgetUi.time(WidgetStore.getResponseTime(context, url));
             views.setTextViewText(R.id.widget_status, context.getString(
@@ -265,10 +285,11 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             context.getString(isPriceMovers ? R.string.widget_gainers : R.string.widget_high));
         views.setTextViewText(R.id.widget_type_second,
             context.getString(isPriceMovers ? R.string.widget_losers : R.string.widget_low));
-        views.setInt(R.id.widget_type_first_bar, "setBackgroundColor", theme.segmentBackground);
-        views.setInt(R.id.widget_type_second_bar, "setBackgroundColor", theme.segmentBackground);
-        renderType(views, R.id.widget_type_first, type == TYPE_FIRST, theme);
-        renderType(views, R.id.widget_type_second, type == TYPE_SECOND, theme);
+        views.setInt(R.id.widget_types_background, "setColorFilter", theme.segmentBackground);
+        renderType(views, R.id.widget_type_first, R.id.widget_type_first_background,
+            type == TYPE_FIRST, theme);
+        renderType(views, R.id.widget_type_second, R.id.widget_type_second_background,
+            type == TYPE_SECOND, theme);
         views.setContentDescription(R.id.widget_type_first_button, typeDescription(context,
             isPriceMovers ? R.string.widget_gainers : R.string.widget_high, type == TYPE_FIRST));
         views.setContentDescription(R.id.widget_type_second_button, typeDescription(context,
@@ -286,16 +307,16 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         return isSelected ? context.getString(R.string.widget_type_selected, name) : name;
     }
 
-    private static void renderType(
-        RemoteViews views, int viewId, boolean isSelected, WidgetTheme theme) {
-        views.setInt(viewId, "setBackgroundColor",
-            isSelected ? theme.segmentSelected : theme.segmentBackground);
-        views.setTextColor(viewId, isSelected ? theme.segmentSelectedText : theme.segmentText);
+    private static void renderType(RemoteViews views, int textViewId, int backgroundViewId,
+        boolean isSelected, WidgetTheme theme) {
+        views.setViewVisibility(backgroundViewId, isSelected ? View.VISIBLE : View.INVISIBLE);
+        views.setInt(backgroundViewId, "setColorFilter", theme.segmentSelected);
+        views.setTextColor(textViewId, isSelected ? theme.segmentSelectedText : theme.segmentText);
     }
 
     private static RemoteViews row(
         Context context, JSONObject stock, TrendingTab tab, int type, float textScale,
-        WidgetTheme theme) {
+        boolean hasAvatar, WidgetTheme theme) {
         RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_trending_stocks_row);
         row.setTextViewText(R.id.widget_row_name, stock.optString("Name"));
         row.setTextViewText(R.id.widget_row_detail, detail(context, stock, tab, type));
@@ -303,19 +324,25 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             stock.isNull("C") ? "-" : WidgetUi.number(stock.optDouble("C"), 2));
 
         double change = stock.optDouble("CZG", 0);
-        String percent = stock.isNull("CZG") ? "-" : WidgetUi.signed(change) + "%";
-        row.setTextViewText(R.id.widget_row_change, stock.isNull("CZ")
-            ? percent
-            : WidgetUi.signed(stock.optDouble("CZ")) + " (" + percent + ")");
+        row.setTextViewText(
+            R.id.widget_pill, stock.isNull("CZG") ? "-" : WidgetUi.signed(change) + "%");
+        row.setTextColor(R.id.widget_pill, theme.changeColor(change));
+        row.setInt(R.id.widget_pill_background, "setColorFilter", theme.changeBackground(change));
+
+        String name = stock.optString("Name").trim();
+        row.setViewVisibility(R.id.widget_avatar, hasAvatar ? View.VISIBLE : View.GONE);
+        row.setTextViewText(R.id.widget_avatar_text, name.isEmpty() ? "" : name.substring(0, 1));
+        row.setTextColor(R.id.widget_avatar_text, theme.avatarText);
+        row.setInt(R.id.widget_avatar_background, "setColorFilter", theme.avatarBackground);
+
+        row.setInt(R.id.widget_tile_background, "setColorFilter", theme.cardBackground);
         WidgetSize.setTextSize(row, R.id.widget_row_name, 13 * textScale);
         WidgetSize.setTextSize(row, R.id.widget_row_detail, 11 * textScale);
         WidgetSize.setTextSize(row, R.id.widget_row_value, 13 * textScale);
-        WidgetSize.setTextSize(row, R.id.widget_row_change, 11 * textScale);
+        WidgetSize.setTextSize(row, R.id.widget_pill, 11 * textScale);
         row.setTextColor(R.id.widget_row_name, theme.textPrimary);
         row.setTextColor(R.id.widget_row_detail, theme.textSecondary);
         row.setTextColor(R.id.widget_row_value, theme.textPrimary);
-        row.setTextColor(R.id.widget_row_change, theme.changeColor(change));
-
         row.setContentDescription(R.id.widget_row, description(context, stock, tab, type));
 
         // The all time high/low API names the slug differently.

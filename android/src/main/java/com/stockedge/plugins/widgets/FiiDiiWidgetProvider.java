@@ -14,6 +14,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;
@@ -22,15 +25,18 @@ import java.util.Set;
 public class FiiDiiWidgetProvider extends AppWidgetProvider {
 
     private static final int MARKET_SEGMENT_CASH = 1;
-    private static final int OTHER_HEIGHT = 78; // of all but the rows, in dp
-    private static final int ROW_HEIGHT = 24; // the least a row needs, in dp
+    private static final int COLUMNS = 2;
+    private static final int OTHER_HEIGHT = 62; // of all but the tiles, in dp
+    private static final int ROW_HEIGHT = 52; // the least a row of tiles needs, in dp
+    private static final int LARGE_ROW_HEIGHT = 82;
+    private static final int TILE_MARGIN_WIDTH = 34; // of a tile that is not for text, in dp
 
     @Override
     public void onReceive(Context context, Intent intent) {
         if (WidgetUi.ACTION_REFRESH.equals(intent.getAction())) {
             WidgetAnalytics.record(
                 context, WidgetAnalytics.REFRESHED, WidgetAnalytics.FII_DII, null, null);
-            WidgetRefreshJobService.schedule(context, WidgetRefreshJobService.JOB_FII_DII, true);
+            WidgetRefreshJobService.scheduleNow(context, WidgetRefreshJobService.JOB_FII_DII);
         } else {
             super.onReceive(context, intent);
         }
@@ -54,18 +60,42 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         WidgetAnalytics.recordRemoved(context, WidgetAnalytics.FII_DII, widgetIds);
     }
 
+    /** The last widget was removed. */
+    @Override
+    public void onDisabled(Context context) {
+        WidgetRefreshJobService.cancel(context, WidgetRefreshJobService.JOB_FII_DII_AUTOMATIC);
+    }
+
     static boolean isInstalled(Context context) {
         return widgetIds(context).length > 0;
     }
 
-    /** Draws the last known data, then downloads the latest. */
+    /** Draws the last known data, and downloads the latest when it is time for that. */
     static void updateAll(Context context) {
         if (widgetIds(context).length == 0) {
             return;
         }
         renderAll(context, Collections.emptySet());
-        if (WidgetStore.getApiBasePath(context) != null) {
-            WidgetRefreshJobService.schedule(context, WidgetRefreshJobService.JOB_FII_DII, false);
+        scheduleNext(context, false);
+    }
+
+    /** @param justTried true right after a download, also when it failed */
+    static void scheduleNext(Context context, boolean justTried) {
+        for (String url : requiredUrls(context)) {
+            long now = System.currentTimeMillis();
+            long lastTry = justTried ? now : WidgetStore.getResponseTime(context, url);
+            WidgetRefreshJobService.scheduleAt(context, WidgetRefreshJobService.JOB_FII_DII_AUTOMATIC,
+                UpdateSchedule.nextFiiDiiUpdate(figuresDate(context, url), lastTry, now));
+        }
+    }
+
+    private static LocalDate figuresDate(Context context, String url) {
+        try {
+            String body = WidgetStore.getResponse(context, url);
+            return body == null ? null
+                : LocalDateTime.parse(new JSONObject(body).optString("Date")).toLocalDate();
+        } catch (JSONException | DateTimeParseException e) {
+            return null;
         }
     }
 
@@ -90,8 +120,7 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
     private static RemoteViews views(Context context, WidgetSize size, Set<String> failedUrls) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_fii_dii);
         WidgetTheme theme = WidgetStore.getTheme(context);
-        theme.applyTo(views);
-        views.setTextColor(R.id.widget_unit, theme.textSecondary);
+        theme.applyTo(context, views);
         views.removeAllViews(R.id.widget_rows);
         views.setTextViewText(R.id.widget_status, "");
         views.setViewVisibility(R.id.widget_message, View.VISIBLE);
@@ -125,15 +154,10 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         try {
             JSONObject data = new JSONObject(body);
             JSONArray items = data.getJSONArray("FIIDIIData");
-            int count = size.visibleRows(items.length(), OTHER_HEIGHT, ROW_HEIGHT);
-            float textScale = size.textScale(count, OTHER_HEIGHT, ROW_HEIGHT);
-            for (int i = 0; i < Math.min(count, items.length()); i++) {
-                RemoteViews row = row(context, items.getJSONObject(i), textScale, theme);
-                WidgetSize.addRow(context, views, row, i == 0, theme);
-            }
+            addTiles(context, views, items, size, theme);
             String date = WidgetUi.apiDate(data.optString("Date"));
-            views.setTextViewText(R.id.widget_status,
-                failed ? context.getString(R.string.widget_update_failed, date) : date);
+            views.setTextViewText(R.id.widget_status, context.getString(
+                failed ? R.string.widget_update_failed : R.string.widget_fii_dii_status, date));
             views.setTextViewText(R.id.widget_message, context.getString(R.string.widget_fii_dii_empty));
             views.setViewVisibility(
                 R.id.widget_message, items.length() == 0 ? View.VISIBLE : View.GONE);
@@ -144,22 +168,64 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         return views;
     }
 
-    private static RemoteViews row(
-        Context context, JSONObject item, float textScale, WidgetTheme theme) {
-        RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_fii_dii_row);
+    /** A grid with the cash market in large tiles, when there is room for them, and the rest below. */
+    private static void addTiles(Context context, RemoteViews views, JSONArray items,
+        WidgetSize size, WidgetTheme theme) throws JSONException {
+        int rows = (items.length() + COLUMNS - 1) / COLUMNS;
+        int visibleRows = size.visibleRows(rows, OTHER_HEIGHT, ROW_HEIGHT);
+        for (int i = 0; i < Math.min(rows, visibleRows); i++) {
+            boolean isLarge = i == 0 && isCashMarket(items.getJSONObject(0))
+                && size.hasRoomFor(LARGE_ROW_HEIGHT + (visibleRows - 1) * ROW_HEIGHT, OTHER_HEIGHT);
+            RemoteViews row = new RemoteViews(context.getPackageName(),
+                isLarge ? R.layout.widget_tile_row_large : R.layout.widget_tile_row);
+            for (int j = i * COLUMNS; j < Math.min((i + 1) * COLUMNS, items.length()); j++) {
+                row.addView(R.id.widget_tile_row,
+                    tile(context, items.getJSONObject(j), isLarge, size, theme));
+            }
+            views.addView(R.id.widget_rows, row);
+        }
+    }
+
+    private static RemoteViews tile(
+        Context context, JSONObject item, boolean isLarge, WidgetSize size, WidgetTheme theme) {
+        RemoteViews tile = new RemoteViews(context.getPackageName(),
+            isLarge ? R.layout.widget_tile_large : R.layout.widget_tile);
         double value = item.optDouble("Value", 0);
-        row.setTextViewText(R.id.widget_row_name, item.optString("Name"));
-        row.setTextViewText(R.id.widget_row_value, WidgetUi.signed(value));
-        row.setContentDescription(R.id.widget_row, context.getString(
+        String name = item.optString("Name");
+        String valueText = WidgetUi.signed(value);
+        tile.setInt(R.id.widget_tile_background, "setColorFilter", theme.changeBackground(value));
+        tile.setTextColor(R.id.widget_row_name, theme.textPrimary);
+        tile.setTextViewText(R.id.widget_row_value, valueText);
+        tile.setTextColor(R.id.widget_row_value, theme.changeColor(value));
+        WidgetSize.setTextSize(tile, R.id.widget_row_value,
+            size.fitText(valueText, isLarge ? 22 : 17, TILE_MARGIN_WIDTH, COLUMNS));
+
+        if (isLarge) {
+            // "FII Cash Market (Provisional)" becomes a title and a line below it.
+            String[] parts = name.split(" ", 2);
+            tile.setTextViewText(R.id.widget_row_group, parts[0]);
+            tile.setTextColor(R.id.widget_row_group, theme.textPrimary);
+            name = parts.length > 1 ? parts[1] : "";
+            tile.setTextViewText(R.id.widget_pill, value == 0 ? "" : context.getString(
+                value > 0 ? R.string.widget_buy : R.string.widget_sell));
+            tile.setTextColor(R.id.widget_pill, theme.background);
+            tile.setInt(R.id.widget_pill_background, "setColorFilter",
+                value == 0 ? theme.cardBackground : theme.changeColor(value));
+        }
+        tile.setTextViewText(R.id.widget_row_name, name);
+        WidgetSize.setTextSize(tile, R.id.widget_row_name, Math.max(
+            10, size.fitText(name, isLarge ? 11.5f : 12.5f, TILE_MARGIN_WIDTH, COLUMNS)));
+
+        tile.setContentDescription(R.id.widget_row, context.getString(
             value < 0 ? R.string.widget_net_sell : R.string.widget_net_buy,
             item.optString("Name"), WidgetUi.number(Math.abs(value), 2)));
-        WidgetSize.setTextSize(row, R.id.widget_row_name, 13 * textScale);
-        WidgetSize.setTextSize(row, R.id.widget_row_value, 13 * textScale);
-        row.setTextColor(R.id.widget_row_name, theme.textPrimary);
-        row.setTextColor(R.id.widget_row_value, theme.changeColor(value));
-        row.setOnClickPendingIntent(R.id.widget_row, openApp(
+        tile.setOnClickPendingIntent(R.id.widget_row, openApp(
             context, route(item), WidgetAnalytics.TARGET_ROW));
-        return row;
+        return tile;
+    }
+
+    private static boolean isCashMarket(JSONObject item) {
+        return item.optInt("MarketSegmentType") == MARKET_SEGMENT_CASH;
     }
 
     private static PendingIntent openApp(Context context, String route, String target) {
@@ -169,7 +235,7 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
     /** Same destination as the row has in the FII/DII card of the markets dashboard. */
     private static String route(JSONObject item) {
         Uri.Builder route = new Uri.Builder().path("/fii-activity");
-        if (item.optInt("MarketSegmentType") == MARKET_SEGMENT_CASH) {
+        if (isCashMarket(item)) {
             route.appendQueryParameter("section", "cm-provisional")
                 .appendQueryParameter("fii-dii-type", lowerCase(item, "FiiDiiType"))
                 .appendQueryParameter("time-span", lowerCase(item, "TimeSpan"));

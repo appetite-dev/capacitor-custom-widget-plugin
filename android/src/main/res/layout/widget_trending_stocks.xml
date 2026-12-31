@@ -48,6 +48,13 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="12dp">
+                    <ImageView
+                        android:id="@+id/widget_logo"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="8dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no" />
                     <LinearLayout
                         android:id="@+id/widget_header"
                         android:accessibilityHeading="true"
@@ -209,22 +216,39 @@
             android:paddingEnd="12dp"
             android:paddingBottom="8dp">
             <!-- The buttons are taller than they look, so that they are easy to tap -->
-            <LinearLayout
+            <FrameLayout
                 android:id="@+id/widget_types"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:orientation="horizontal">
-                <FrameLayout
-                    android:id="@+id/widget_type_first_button"
-                    android:layout_width="0dp"
+                android:layout_height="48dp">
+                <ImageView
+                    android:id="@+id/widget_types_background"
+                    android:layout_width="match_parent"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center_vertical"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_pill" />
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_weight="1">
+                    android:orientation="horizontal">
                     <FrameLayout
-                        android:id="@+id/widget_type_first_bar"
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center_vertical"
-                        android:padding="2dp">
+                        android:id="@+id/widget_type_first_button"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1">
+                        <ImageView
+                            android:id="@+id/widget_type_first_background"
+                            android:layout_width="match_parent"
+                            android:layout_height="28dp"
+                            android:layout_gravity="center_vertical"
+                            android:layout_marginStart="2dp"
+                            android:layout_marginEnd="2dp"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitXY"
+                            android:src="@drawable/widget_pill" />
                         <TextView
                             android:id="@+id/widget_type_first"
                             android:layout_width="match_parent"
@@ -234,18 +258,22 @@
                             android:textColor="@color/widget_default_text"
                             android:textSize="12sp" />
                     </FrameLayout>
-                </FrameLayout>
-                <FrameLayout
-                    android:id="@+id/widget_type_second_button"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1">
                     <FrameLayout
-                        android:id="@+id/widget_type_second_bar"
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center_vertical"
-                        android:padding="2dp">
+                        android:id="@+id/widget_type_second_button"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1">
+                        <ImageView
+                            android:id="@+id/widget_type_second_background"
+                            android:layout_width="match_parent"
+                            android:layout_height="28dp"
+                            android:layout_gravity="center_vertical"
+                            android:layout_marginStart="2dp"
+                            android:layout_marginEnd="2dp"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitXY"
+                            android:src="@drawable/widget_pill" />
                         <TextView
                             android:id="@+id/widget_type_second"
                             android:layout_width="match_parent"
@@ -255,8 +283,8 @@
                             android:textColor="@color/widget_default_text"
                             android:textSize="12sp" />
                     </FrameLayout>
-                </FrameLayout>
-            </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
             <LinearLayout
                 android:id="@+id/widget_rows"
                 android:layout_width="match_parent"

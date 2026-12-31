@@ -11,18 +11,18 @@ struct WidgetContent {
 
 enum WidgetAPI {
 
-    private static let refreshInterval: TimeInterval = 30 * 60
-
-    static var nextRefresh: Date {
-        Date().addingTimeInterval(refreshInterval)
-    }
-
     static func cached(_ path: String) -> WidgetContent {
         guard let apiBasePath = WidgetStore.apiBasePath else {
             return WidgetContent(isConfigured: false)
         }
         let response = WidgetStore.response(for: apiBasePath + path)
         return WidgetContent(body: response?.body, time: response?.time)
+    }
+
+    /// Content for the widget gallery: sample data when there is no real data yet.
+    static func preview(_ path: String, sample: String) -> WidgetContent {
+        let content = cached(path)
+        return content.body == nil ? WidgetContent(body: Data(sample.utf8), time: Date()) : content
     }
 
     static func load(_ path: String, completion: @escaping (WidgetContent) -> Void) {
