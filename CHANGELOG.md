@@ -2,6 +2,12 @@
 
 The major version follows the Capacitor major version: 8.x of this plugin is for Capacitor 8.
 
+## 8.1.3 (31 Dec, 2026)
+
+- Fixed
+    - Android: a tap on refresh, a tab or Gainers/Losers or High/Low is no longer lost when Android refuses an urgent background job. The data is then loaded with a normal job
+    - Android: possible crash of the app when it opens on phones without a widget service
+
 ## 8.1.2 (30 Dec, 2026)
 
 - Added

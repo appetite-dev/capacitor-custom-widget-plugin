@@ -3,7 +3,6 @@ package com.stockedge.plugins.widgets;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -191,7 +190,6 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
     }
 
     private static int[] widgetIds(Context context) {
-        return AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(new ComponentName(context, FiiDiiWidgetProvider.class));
+        return WidgetUi.widgetIds(context, FiiDiiWidgetProvider.class);
     }
 }

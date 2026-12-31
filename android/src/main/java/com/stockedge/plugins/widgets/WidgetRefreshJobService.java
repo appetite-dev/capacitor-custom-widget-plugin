@@ -36,16 +36,24 @@ public class WidgetRefreshJobService extends JobService {
      *                      Otherwise the job waits for a network connection.
      */
     static void schedule(Context context, int jobId, boolean userInitiated) {
-        JobInfo.Builder job = new JobInfo.Builder(
-            jobId, new ComponentName(context, WidgetRefreshJobService.class));
+        JobScheduler scheduler = context.getSystemService(JobScheduler.class);
         if (!userInitiated) {
-            job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            job.setExpedited(true);
-        } else {
-            job.setOverrideDeadline(0);
+            scheduler.schedule(
+                newJob(context, jobId).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+            return;
         }
-        context.getSystemService(JobScheduler.class).schedule(job.build());
+        // Android refuses an expedited job when the app has used up its quota. A normal job may
+        // start a little later, but the tap is not lost.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+            || scheduler.schedule(newJob(context, jobId).setExpedited(true).build())
+                != JobScheduler.RESULT_SUCCESS) {
+            scheduler.schedule(newJob(context, jobId).setOverrideDeadline(0).build());
+        }
+    }
+
+    private static JobInfo.Builder newJob(Context context, int jobId) {
+        return new JobInfo.Builder(
+            jobId, new ComponentName(context, WidgetRefreshJobService.class));
     }
 
     @Override

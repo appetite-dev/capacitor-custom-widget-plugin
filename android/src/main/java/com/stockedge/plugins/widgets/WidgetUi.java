@@ -1,6 +1,8 @@
 package com.stockedge.plugins.widgets;
 
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.icu.text.NumberFormat;
@@ -21,6 +23,14 @@ final class WidgetUi {
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
     private WidgetUi() {}
+
+    /** Widgets of a provider on the home screen. None on phones without a widget service. */
+    static int[] widgetIds(Context context, Class<?> provider) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        return manager == null
+            ? new int[0]
+            : manager.getAppWidgetIds(new ComponentName(context, provider));
+    }
 
     static String number(double value, int decimals) {
         NumberFormat format = NumberFormat.getNumberInstance(INDIA);
