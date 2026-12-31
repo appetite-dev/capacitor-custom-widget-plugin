@@ -1,0 +1,26 @@
+{
+  "name": "No second master branch",
+  "target": "branch",
+  "source_type": "Repository",
+  "source": "appetite-dev/capacitor-custom-widget-plugin",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/heads/**/*[Mm][Aa][Ss][Tt][Ee][Rr]*",
+        "refs/heads/**/[Mm][Aa][Ii][Nn]",
+        "refs/heads/**/[Mm][Aa][Ii][Nn][-_.0-9]*",
+        "refs/heads/**/[Tt][Rr][Uu][Nn][Kk]",
+        "refs/heads/**/[Tt][Rr][Uu][Nn][Kk][-_.0-9]*",
+        "refs/heads/**/[Mm][Aa][Ii][Nn][Ll][Ii][Nn][Ee]"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "creation"
+    }
+  ],
+  "bypass_actors": []
+}

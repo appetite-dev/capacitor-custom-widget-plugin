@@ -1,0 +1,27 @@
+{
+  "name": "Protect version tags",
+  "target": "tag",
+  "source_type": "Repository",
+  "source": "appetite-dev/capacitor-custom-widget-plugin",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/tags/v*"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "update"
+    },
+    {
+      "type": "non_fast_forward"
+    }
+  ],
+  "bypass_actors": []
+}

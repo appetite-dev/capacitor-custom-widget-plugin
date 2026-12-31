@@ -1,0 +1,27 @@
+{
+  "name": "Only admins create version tags",
+  "target": "tag",
+  "source_type": "Repository",
+  "source": "appetite-dev/capacitor-custom-widget-plugin",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/tags/v*"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "creation"
+    }
+  ],
+  "bypass_actors": [
+    {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "always"
+    }
+  ]
+}
