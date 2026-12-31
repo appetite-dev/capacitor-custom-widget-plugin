@@ -11,8 +11,6 @@ enum WidgetStore {
     private static let themeKey = "widget_theme"
     private static let colorsKey = "widget_colors"
     private static let appIconKey = "widget_app_icon"
-    private static let tabKey = "widget_trending_tab"
-    private static let typeKeyPrefix = "widget_trending_type_"
     private static let responseKeyPrefix = "widget_response_"
     private static let timeKeyPrefix = "widget_time_"
 
@@ -22,7 +20,8 @@ enum WidgetStore {
 
     private static let defaultLang = "en"
 
-    private static let defaults = UserDefaults(suiteName: appGroup)
+    /// Also for what a widget itself has to remember.
+    static let defaults = UserDefaults(suiteName: appGroup)
 
     /// Nil until the app has been opened once after installation.
     static var apiBasePath: String? {
@@ -118,19 +117,5 @@ enum WidgetStore {
             record("widget_removed", widget: widget)
         }
         defaults?.set(installed, forKey: installedKey)
-    }
-
-    static var trendingTab: Int {
-        get { defaults?.integer(forKey: tabKey) ?? 0 }
-        set { defaults?.set(newValue, forKey: tabKey) }
-    }
-
-    /// 1 = Gainers / High, 2 = Losers / Low. These are the enum values used by the API.
-    static func trendingType(tab: Int) -> Int {
-        defaults?.integer(forKey: typeKeyPrefix + String(tab)) == 2 ? 2 : 1
-    }
-
-    static func setTrendingType(_ type: Int, tab: Int) {
-        defaults?.set(type, forKey: typeKeyPrefix + String(tab))
     }
 }

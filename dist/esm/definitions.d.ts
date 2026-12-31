@@ -1,3 +1,15 @@
+/// <reference types="@capacitor/cli" preserve="true" />
+declare module '@capacitor/cli' {
+    interface PluginsConfig {
+        WidgetConfig?: {
+            /**
+             * The widgets that the app has. The build leaves out the others.
+             * Run `npx cap sync` after a change. Defaults to all widgets.
+             */
+            widgets?: WidgetName[];
+        };
+    }
+}
 /** The themes the widgets have colours for. */
 export type WidgetTheme = 'light' | 'dark' | 'high-contrast-dark';
 /** Colours of the app, as #RRGGBB or #RGB. */
@@ -42,6 +54,7 @@ export interface WidgetConfigOptions {
     /** Colours of the app. The others come from the theme. */
     colors?: Partial<WidgetColors>;
 }
+/** Also the name of the folder of the widget in the plugin. */
 export type WidgetName = 'fii_dii' | 'trending_stocks';
 /** Something a user did with a widget. */
 export interface WidgetEvent {

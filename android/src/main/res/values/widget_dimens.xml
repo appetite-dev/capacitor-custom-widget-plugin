@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="widget_padding">12dp</dimen>
-    <dimen name="widget_tab_text">12sp</dimen>
-    <dimen name="widget_tab_padding">6dp</dimen>
-    <dimen name="widget_tab_arrow">28dp</dimen>
 </resources>

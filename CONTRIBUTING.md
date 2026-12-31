@@ -48,6 +48,21 @@ The widgets run only inside an app, so test them in a Capacitor 9 app that has t
 - Give every new button and row a text for screen readers, and never show something with colour alone.
 - Never commit passwords, keys, or personal or account data.
 
+## Add a widget
+
+Each widget is a folder with the name that apps and analytics use, such as `trending_stocks`. The code that the
+widgets share must not refer to one of them, because an app can leave it out.
+
+1. Add the name to `WidgetName` in `src/definitions.ts`.
+2. Android: add `android/src/widgets/<name>/` with
+   - `AndroidManifest.xml` with one receiver. The build reads the class of the widget from it.
+   - `java/`: a class that extends `HomeWidgetProvider`, with two job ids that no other widget uses
+   - `res/`: layouts, pictures and texts, with names that no other widget uses
+3. iOS: add `ios/widgets/<name>/` with the Swift files, add the widget to `StockEdgeWidgets.swift` inside
+   `#if WIDGET_<NAME>`, and add its kind to `getAnalytics` in `WidgetConfigPlugin.swift`.
+4. Add it to the tables in `docs/`, and the paths that it calls to `docs/API.md`.
+5. Build an app with only the new widget, and one without it.
+
 ## Tests
 
 The update times on Android have unit tests in `android/src/test`. Run them from the `android` folder of an

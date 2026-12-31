@@ -2,13 +2,32 @@
 
 Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Requires Capacitor 9.
 
-- **Latest FII/DII Activity**
-- **Trending Stocks**, with the Price Movers, Volume Shockers, 52 Week High Low and All Time High Low tabs
+- **Latest FII/DII Activity** (`fii_dii`)
+- **Trending Stocks** (`trending_stocks`), with the Price Movers, Volume Shockers, 52 Week High Low and All Time
+  High Low tabs
+
+An app can [choose its widgets](#choose-the-widgets). The build leaves out the others.
+
+## Screenshots
+
+On Android, in a test app. The name, the logo and the colours come from the app.
+
+### FII/DII Activity screenshot
+
+<img src="docs/images/fii-dii-light.png" width="320" alt="FII/DII widget in the light theme: a grid of tiles with net buy and net sell figures">
+
+### Trending Stocks screenshot
+
+<img src="docs/images/trending-stocks-light.png" width="320" alt="Trending Stocks widget in the light theme: tabs, Gainers and Losers, and a card for each stock with its price and change">
+
+### Dark theme screenshot
+
+<img src="docs/images/trending-stocks-dark.png" width="320" alt="Trending Stocks widget in the dark theme">
 
 ## Install
 
 ```bash
-npm install github:appetite-dev/capacitor-custom-widget-plugin#v9.1.0
+npm install github:appetite-dev/capacitor-custom-widget-plugin#v9.2.0
 npx cap sync
 ```
 
@@ -25,6 +44,41 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each version, the
 [implementation guide](docs/IMPLEMENTATION.md) for adding the widgets to an app, and the
 [API guide](docs/API.md) for the API that the widgets need.
 
+## Implementation guide
+
+The [implementation guide](docs/IMPLEMENTATION.md) explains each step, with code and a checklist:
+
+1. [Install the plugin](docs/IMPLEMENTATION.md#1-install-the-plugin)
+2. [Choose the widgets](docs/IMPLEMENTATION.md#2-choose-the-widgets-optional) (optional), and make the release
+   build smaller
+3. [Send the configuration](docs/IMPLEMENTATION.md#3-send-the-configuration): the API path, language and theme
+4. [Use the colours of your app](docs/IMPLEMENTATION.md#4-use-the-colours-of-your-app-optional) (optional)
+5. [Handle the links](docs/IMPLEMENTATION.md#5-handle-the-links) that the widgets open
+6. [Use your own pictures](docs/IMPLEMENTATION.md#6-use-your-own-pictures-in-the-widget-picker-optional-android) in the widget picker (optional)
+7. [Add the widget extension](docs/IMPLEMENTATION.md#7-add-the-widget-extension-ios) on iOS
+8. [Send the analytics](docs/IMPLEMENTATION.md#8-send-the-analytics-optional) (optional)
+
+## Choose the widgets
+
+By default the app gets all widgets. To have only some of them, list them in `capacitor.config.ts`:
+
+```ts
+/// <reference types="se-home-widgets" />
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
+  // ...
+  plugins: {
+    WidgetConfig: {
+      widgets: ['trending_stocks'],
+    },
+  },
+};
+```
+
+Run `npx cap sync` after a change. The code, layouts, pictures and texts of the other widgets are then not part
+of the app. The [implementation guide](docs/IMPLEMENTATION.md#2-choose-the-widgets-optional) has the details.
+
 ## Usage
 
 ```ts
@@ -38,7 +92,7 @@ names that the API returns, `en` by default. The fixed texts of the widgets are 
 user to open the app, because they have no API base path.
 
 The widgets show the name and the icon of your app by themselves. To use its colours too, send them as
-`colors`, see the [implementation guide](docs/IMPLEMENTATION.md#3-use-the-colours-of-your-app-optional).
+`colors`, see the [implementation guide](docs/IMPLEMENTATION.md#4-use-the-colours-of-your-app-optional).
 
 ## Analytics
 
@@ -90,6 +144,7 @@ iOS only shows widgets that are an extension target of the app, which a plugin c
    ruby node_modules/se-home-widgets/ios/scripts/add_widget_extension.rb ios/App/App.xcodeproj StockEdge "<profile>"
    ```
    It adds the `StockEdgeWidgets` target and the App Group, and leaves the sources in `node_modules`.
+   Run it again after you chose other widgets.
 3. Commit the changed Xcode project and entitlements. In the pipelines, install the second profile, add
    the extension to `ExportOptions.plist`, and set its version like the version of the app.
 
@@ -109,14 +164,16 @@ shows the ones that do, with arrows to the others.
 - `src/`: TypeScript definition of the plugin
 - `android/src/main/java/com/stockedge/plugins/widgets/`
   - `WidgetConfigPlugin`: receives `setConfig`. The only class that uses Capacitor.
-  - `FiiDiiWidgetProvider`, `TrendingStocksWidgetProvider`: the widgets
-  - `TabStrip`: decides which tabs fit
+  - `HomeWidgetProvider`: what all widgets have in common
   - `WidgetRefreshJobService`: downloads the data in the background
   - `WidgetTheme`: the colours, from the app or from a built-in theme
   - `WidgetAnalytics`: keeps the events until the app collects them
+- `android/src/widgets/`: one folder for each widget, with its code, resources and manifest
+- `android/build.gradle`: adds the folders of the widgets that the app chose
 - `ios/Sources/WidgetConfigPlugin/`: receives `setConfig`, runs inside the app
 - `ios/Shared/`: storage used by the app and by the widgets
-- `ios/WidgetExtension/`: the widgets
+- `ios/WidgetExtension/`: what all widgets have in common
+- `ios/widgets/`: one folder for each widget
 - `ios/scripts/`: adds the extension to the Xcode project
 
 ## Accessibility

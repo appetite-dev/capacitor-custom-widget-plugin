@@ -1,12 +1,8 @@
 package com.stockedge.plugins.widgets;
 
 import android.app.PendingIntent;
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
 import android.content.Context;
-import android.content.Intent;
 import android.net.Uri;
-import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -22,8 +18,9 @@ import java.util.Locale;
 import java.util.Set;
 
 /** Home screen widget with the latest FII/DII activity. */
-public class FiiDiiWidgetProvider extends AppWidgetProvider {
+public class FiiDiiWidgetProvider extends HomeWidgetProvider {
 
+    private static final String NAME = "fii_dii";
     private static final int MARKET_SEGMENT_CASH = 1;
     private static final int COLUMNS = 2;
     private static final int OTHER_HEIGHT = 62; // of all but the tiles, in dp
@@ -32,65 +29,13 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
     private static final int TILE_MARGIN_WIDTH = 34; // of a tile that is not for text, in dp
     private static final int PILL_WIDTH = 74; // of Net Buy or Net Sell with some space before it, in dp
 
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        if (WidgetUi.ACTION_REFRESH.equals(intent.getAction())) {
-            WidgetAnalytics.record(
-                context, WidgetAnalytics.REFRESHED, WidgetAnalytics.FII_DII, null, null);
-            WidgetRefreshJobService.scheduleNow(context, WidgetRefreshJobService.JOB_FII_DII);
-        } else {
-            super.onReceive(context, intent);
-        }
+    public FiiDiiWidgetProvider() {
+        super(NAME, 71001, 71003);
     }
 
     @Override
-    public void onUpdate(Context context, AppWidgetManager manager, int[] widgetIds) {
-        WidgetAnalytics.recordAdded(context, WidgetAnalytics.FII_DII, widgetIds);
-        updateAll(context);
-    }
-
-    /** The widget was resized, so another number of rows may fit. */
-    @Override
-    public void onAppWidgetOptionsChanged(
-        Context context, AppWidgetManager manager, int widgetId, Bundle options) {
-        render(context, widgetId, Collections.emptySet());
-    }
-
-    @Override
-    public void onDeleted(Context context, int[] widgetIds) {
-        WidgetAnalytics.recordRemoved(context, WidgetAnalytics.FII_DII, widgetIds);
-    }
-
-    /** The last widget was removed. */
-    @Override
-    public void onDisabled(Context context) {
-        WidgetRefreshJobService.cancel(context, WidgetRefreshJobService.JOB_FII_DII_AUTOMATIC);
-    }
-
-    static boolean isInstalled(Context context) {
-        return widgetIds(context).length > 0;
-    }
-
-    /** Draws the last known data, and downloads the latest when it is time for that. */
-    static void updateAll(Context context) {
-        if (widgetIds(context).length == 0) {
-            return;
-        }
-        renderAll(context, Collections.emptySet());
-        scheduleNext(context, Collections.emptySet());
-    }
-
-    /** @param triedUrls what was downloaded just now, also when that failed */
-    static void scheduleNext(Context context, Set<String> triedUrls) {
-        for (String url : requiredUrls(context)) {
-            long now = System.currentTimeMillis();
-            boolean tried = triedUrls.contains(url);
-            long lastTry = tried ? now : WidgetStore.getResponseTime(context, url);
-            WidgetRefreshJobService.scheduleAt(context, WidgetRefreshJobService.JOB_FII_DII_AUTOMATIC,
-                tried && WidgetStore.getResponse(context, url) == null
-                    ? UpdateSchedule.retryWithoutData(now)
-                    : UpdateSchedule.nextFiiDiiUpdate(figuresDate(context, url), lastTry, now));
-        }
+    long nextUpdate(Context context, String url, long lastTry, long now) {
+        return UpdateSchedule.nextFiiDiiUpdate(figuresDate(context, url), lastTry, now);
     }
 
     private static LocalDate figuresDate(Context context, String url) {
@@ -103,25 +48,16 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    static Set<String> requiredUrls(Context context) {
+    @Override
+    Set<String> requiredUrls(Context context) {
         String apiBasePath = WidgetStore.getApiBasePath(context);
-        return apiBasePath == null || widgetIds(context).length == 0
+        return apiBasePath == null || !isInstalled(context)
             ? Collections.emptySet()
             : Collections.singleton(url(apiBasePath, WidgetStore.getLang(context)));
     }
 
-    static void renderAll(Context context, Set<String> failedUrls) {
-        for (int widgetId : widgetIds(context)) {
-            render(context, widgetId, failedUrls);
-        }
-    }
-
-    private static void render(Context context, int widgetId, Set<String> failedUrls) {
-        AppWidgetManager.getInstance(context).updateAppWidget(widgetId,
-            WidgetSize.render(context, widgetId, size -> views(context, size, failedUrls)));
-    }
-
-    private static RemoteViews views(Context context, WidgetSize size, Set<String> failedUrls) {
+    @Override
+    RemoteViews views(Context context, int widgetId, WidgetSize size, Set<String> failedUrls) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_fii_dii);
         WidgetTheme theme = WidgetStore.getTheme(context);
         theme.applyTo(context, views);
@@ -235,7 +171,7 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
     }
 
     private static PendingIntent openApp(Context context, String route, String target) {
-        return WidgetUi.openApp(context, route, WidgetAnalytics.FII_DII, target, null);
+        return WidgetUi.openApp(context, route, NAME, target, null);
     }
 
     /** Same destination as the row has in the FII/DII card of the markets dashboard. */
@@ -260,9 +196,5 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
     private static String url(String apiBasePath, String lang) {
         return apiBasePath + "/Api/DailyDashboardApi/GetDailyFIIDIIActivities?lang="
             + Uri.encode(lang);
-    }
-
-    private static int[] widgetIds(Context context) {
-        return WidgetUi.widgetIds(context, FiiDiiWidgetProvider.class);
     }
 }

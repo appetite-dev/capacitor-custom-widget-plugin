@@ -6,7 +6,7 @@ import java.util.Objects;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Persists the configuration from the TS code, the last API responses and the selected tab of each widget. */
+/** Persists the configuration from the TS code and the last API responses. */
 final class WidgetStore {
 
     private static final String CONFIG_PREFS = "stockedge_widget_config";
@@ -84,34 +84,8 @@ final class WidgetStore {
             .apply();
     }
 
-    static TrendingTab getTab(Context context, int widgetId) {
-        int index = config(context).getInt("tab_" + widgetId, 0);
-        TrendingTab[] tabs = TrendingTab.values();
-        return index >= 0 && index < tabs.length ? tabs[index] : tabs[0];
-    }
-
-    static void setTab(Context context, int widgetId, int index) {
-        config(context).edit().putInt("tab_" + widgetId, index).apply();
-    }
-
-    /** 1 = Gainers / High, 2 = Losers / Low. These are the enum values used by the API. */
-    static int getType(Context context, int widgetId, TrendingTab tab) {
-        return config(context).getInt("type_" + widgetId + "_" + tab.ordinal(), 1);
-    }
-
-    static void setType(Context context, int widgetId, TrendingTab tab, int type) {
-        config(context).edit().putInt("type_" + widgetId + "_" + tab.ordinal(), type).apply();
-    }
-
-    static void removeWidget(Context context, int widgetId) {
-        SharedPreferences.Editor editor = config(context).edit().remove("tab_" + widgetId);
-        for (TrendingTab tab : TrendingTab.values()) {
-            editor.remove("type_" + widgetId + "_" + tab.ordinal());
-        }
-        editor.apply();
-    }
-
-    private static SharedPreferences config(Context context) {
+    /** Also for what a widget itself has to remember. */
+    static SharedPreferences config(Context context) {
         return context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE);
     }
 

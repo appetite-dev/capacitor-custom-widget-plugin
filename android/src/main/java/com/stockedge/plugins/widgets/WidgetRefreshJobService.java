@@ -22,12 +22,6 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Downloads the widget data in the background and redraws the widgets afterwards. */
 public class WidgetRefreshJobService extends JobService {
 
-    static final int JOB_FII_DII = 71001;
-    static final int JOB_TRENDING_STOCKS = 71002;
-    // The automatic updates have their own ids, so that they and a tap do not replace each other.
-    static final int JOB_FII_DII_AUTOMATIC = 71003;
-    static final int JOB_TRENDING_STOCKS_AUTOMATIC = 71004;
-
     private static final String TAG = "StockEdgeWidget";
     private static final int TIMEOUT_MS = 15000;
 
@@ -79,14 +73,14 @@ public class WidgetRefreshJobService extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
+        HomeWidgetProvider widget = findWidget(params.getJobId());
+        if (widget == null) {
+            return false; // planned by an older version of the app that still had the widget
+        }
         runningJobs.put(params.getJobId(), params);
         new Thread(() -> {
             Context context = getApplicationContext();
-            boolean isFiiDii = params.getJobId() == JOB_FII_DII
-                || params.getJobId() == JOB_FII_DII_AUTOMATIC;
-            Set<String> urls = isFiiDii
-                ? FiiDiiWidgetProvider.requiredUrls(context)
-                : TrendingStocksWidgetProvider.requiredUrls(context);
+            Set<String> urls = widget.requiredUrls(context);
 
             Set<String> failedUrls = ConcurrentHashMap.newKeySet();
             for (String url : urls) {
@@ -101,20 +95,21 @@ public class WidgetRefreshJobService extends JobService {
             if (!runningJobs.remove(params.getJobId(), params)) {
                 return;
             }
-            if (isFiiDii) {
-                FiiDiiWidgetProvider.renderAll(context, failedUrls);
-            } else {
-                TrendingStocksWidgetProvider.renderAll(context, failedUrls);
-            }
+            widget.renderAll(context, failedUrls);
             jobFinished(params, false);
             // Not before the job has finished: this replaces a job with the same id.
-            if (isFiiDii) {
-                FiiDiiWidgetProvider.scheduleNext(context, urls);
-            } else {
-                TrendingStocksWidgetProvider.scheduleNext(context, urls);
-            }
+            widget.scheduleNext(context, urls);
         }, TAG).start();
         return true;
+    }
+
+    private static HomeWidgetProvider findWidget(int jobId) {
+        for (HomeWidgetProvider widget : EnabledWidgets.ALL) {
+            if (widget.hasJob(jobId)) {
+                return widget;
+            }
+        }
+        return null;
     }
 
     @Override

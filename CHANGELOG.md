@@ -2,6 +2,16 @@
 
 The major version follows the Capacitor major version: 9.x of this plugin is for Capacitor 9, and 8.x for Capacitor 8.
 
+## 9.2.0 (31 Dec, 2026)
+
+- Added
+    - Choose the widgets of an app with `plugins.WidgetConfig.widgets` in `capacitor.config.ts`. The build leaves out the code, layouts, pictures and texts of the others. Without it the app has all widgets, as before
+    - Screenshots and the steps of the implementation guide in the readme
+    - How to make the release build smaller, in the implementation guide
+- Changed
+    - Each widget has its own folder, so that a new widget does not change the others
+    - iOS: the script that adds the widget extension can run again, to change the widgets
+
 ## 9.1.0 (31 Dec, 2026)
 
 - Added

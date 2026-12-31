@@ -17,9 +17,6 @@ import java.util.Set;
  */
 final class WidgetAnalytics {
 
-    static final String FII_DII = "fii_dii";
-    static final String TRENDING_STOCKS = "trending_stocks";
-
     static final String ADDED = "widget_added";
     static final String REMOVED = "widget_removed";
     static final String TAB_CHANGED = "widget_tab_changed";

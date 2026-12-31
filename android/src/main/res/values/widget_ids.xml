@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Views that every widget layout has, and those that are set in more than one -->
+    <item name="widget_background" type="id" />
+    <item name="widget_border" type="id" />
+    <item name="widget_header_background" type="id" />
+    <item name="widget_logo" type="id" />
+    <item name="widget_message" type="id" />
     <item name="widget_pill" type="id" />
+    <item name="widget_refresh" type="id" />
+    <item name="widget_status" type="id" />
+    <item name="widget_title" type="id" />
 </resources>

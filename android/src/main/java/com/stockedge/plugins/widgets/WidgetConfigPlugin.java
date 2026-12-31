@@ -9,8 +9,6 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import java.util.Collections;
-
 /**
  * Receives the widget configuration from the TS code. Also hands it what users did with the widgets.
  * This is the only class of the widget package that depends on Capacitor.
@@ -33,11 +31,10 @@ public class WidgetConfigPlugin extends Plugin {
     @PluginMethod
     public void getAnalytics(PluginCall call) {
         JSArray installed = new JSArray();
-        if (FiiDiiWidgetProvider.isInstalled(getContext())) {
-            installed.put(WidgetAnalytics.FII_DII);
-        }
-        if (TrendingStocksWidgetProvider.isInstalled(getContext())) {
-            installed.put(WidgetAnalytics.TRENDING_STOCKS);
+        for (HomeWidgetProvider widget : EnabledWidgets.ALL) {
+            if (widget.isInstalled(getContext())) {
+                installed.put(widget.name);
+            }
         }
         call.resolve(new JSObject()
             .put("events", WidgetAnalytics.takeEvents(getContext()))
@@ -57,26 +54,16 @@ public class WidgetConfigPlugin extends Plugin {
             call.reject("colors." + invalidColor + " must be a color like #1B1B1B");
             return;
         }
-        // The app calls this on every start, so do nothing when the widgets already use this config.
-        if (WidgetStore.setConfig(
-            getContext(), apiBasePath, call.getString("lang"), call.getString("theme"), colors)) {
-            FiiDiiWidgetProvider.updateAll(getContext());
-            TrendingStocksWidgetProvider.updateAll(getContext());
-        } else {
-            restartUpdates();
+        boolean isNew = WidgetStore.setConfig(
+            getContext(), apiBasePath, call.getString("lang"), call.getString("theme"), colors);
+        for (HomeWidgetProvider widget : EnabledWidgets.ALL) {
+            // The app calls this on every start, so mostly the widgets already use this config.
+            if (isNew) {
+                widget.updateAll(getContext());
+            } else {
+                widget.restartUpdates(getContext());
+            }
         }
         call.resolve();
-    }
-
-    /** Android drops the planned updates when the user force stops the app. */
-    private void restartUpdates() {
-        if (!WidgetRefreshJobService.isScheduled(
-            getContext(), WidgetRefreshJobService.JOB_FII_DII_AUTOMATIC)) {
-            FiiDiiWidgetProvider.scheduleNext(getContext(), Collections.emptySet());
-        }
-        if (!WidgetRefreshJobService.isScheduled(
-            getContext(), WidgetRefreshJobService.JOB_TRENDING_STOCKS_AUTOMATIC)) {
-            TrendingStocksWidgetProvider.scheduleNext(getContext(), Collections.emptySet());
-        }
     }
 }

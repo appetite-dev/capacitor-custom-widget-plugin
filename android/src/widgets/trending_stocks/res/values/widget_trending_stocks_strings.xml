@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_trending_title">Trending Stocks</string>
+    <string name="widget_trending_description">Price movers, volume shockers and new highs and lows</string>
+    <string name="widget_trending_empty">No stocks found</string>
+    <string name="widget_price_movers">Price Movers</string>
+    <string name="widget_volume_shockers">Volume Shockers</string>
+    <string name="widget_52_week">52 Week High Low</string>
+    <string name="widget_all_time">All Time High Low</string>
+    <string name="widget_gainers">Gainers</string>
+    <string name="widget_losers">Losers</string>
+    <string name="widget_high">High</string>
+    <string name="widget_low">Low</string>
+    <string name="widget_volume_times">Volume %1$s times average</string>
+    <string name="widget_new_52_week_high">New 52W high %1$s</string>
+    <string name="widget_new_52_week_low">New 52W low %1$s</string>
+    <string name="widget_new_all_time_high">New all time high %1$s</string>
+    <string name="widget_new_all_time_low">New all time low %1$s</string>
+    <!-- Read aloud by screen readers -->
+    <string name="widget_previous_tab">Previous tab</string>
+    <string name="widget_next_tab">Next tab</string>
+    <string name="widget_tab_selected">%1$s tab, selected</string>
+    <string name="widget_tab_not_selected">%1$s tab</string>
+    <string name="widget_type_selected">%1$s, selected</string>
+    <string name="widget_price">%1$s rupees</string>
+    <string name="widget_up">up %1$s</string>
+    <string name="widget_down">down %1$s</string>
+    <string name="widget_percent">%1$s percent</string>
+</resources>

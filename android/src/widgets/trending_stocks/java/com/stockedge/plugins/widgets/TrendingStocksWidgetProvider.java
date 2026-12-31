@@ -1,14 +1,11 @@
 package com.stockedge.plugins.widgets;
 
 import android.app.PendingIntent;
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
-import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.style.StyleSpan;
@@ -26,8 +23,9 @@ import java.util.List;
 import java.util.Set;
 
 /** Home screen widget with the top trending stocks and the tabs of the markets dashboard. */
-public class TrendingStocksWidgetProvider extends AppWidgetProvider {
+public class TrendingStocksWidgetProvider extends HomeWidgetProvider {
 
+    private static final String NAME = "trending_stocks";
     private static final String ACTION_SELECT_TAB = "com.stockedge.plugins.widgets.SELECT_TAB";
     private static final String ACTION_SELECT_TYPE = "com.stockedge.plugins.widgets.SELECT_TYPE";
     private static final int MAX_STOCKS = 5;
@@ -37,140 +35,86 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
     private static final int TYPE_FIRST = 1; // Gainers / High
     private static final int TYPE_SECOND = 2; // Losers / Low
 
+    public TrendingStocksWidgetProvider() {
+        super(NAME, 71002, 71004);
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
-        boolean isSelection = ACTION_SELECT_TAB.equals(action) || ACTION_SELECT_TYPE.equals(action);
-        if (!isSelection && !WidgetUi.ACTION_REFRESH.equals(action)) {
+        boolean isTab = ACTION_SELECT_TAB.equals(action);
+        if (!isTab && !ACTION_SELECT_TYPE.equals(action)) {
             super.onReceive(context, intent);
             return;
         }
-
-        if (isSelection && intent.getData() != null) {
+        if (intent.getData() != null) {
             // Data is stockedge-widget:/trending/<widget id>/<selected value>
             List<String> path = intent.getData().getPathSegments();
             int widgetId = Integer.parseInt(path.get(1));
             int value = Integer.parseInt(path.get(2));
-            if (ACTION_SELECT_TAB.equals(action)) {
+            if (isTab) {
                 selectTab(context, widgetId, value);
             } else {
                 selectType(context, widgetId, value);
             }
             render(context, widgetId, Collections.emptySet());
         }
-        if (!isSelection) {
-            WidgetAnalytics.record(context, WidgetAnalytics.REFRESHED,
-                WidgetAnalytics.TRENDING_STOCKS, null, null);
-        }
-        WidgetRefreshJobService.scheduleNow(context, WidgetRefreshJobService.JOB_TRENDING_STOCKS);
+        downloadNow(context);
     }
 
     private static void selectTab(Context context, int widgetId, int index) {
-        TrendingTab previous = WidgetStore.getTab(context, widgetId);
-        WidgetStore.setTab(context, widgetId, index);
-        TrendingTab tab = WidgetStore.getTab(context, widgetId);
+        TrendingTab previous = TrendingSelection.getTab(context, widgetId);
+        TrendingSelection.setTab(context, widgetId, index);
+        TrendingTab tab = TrendingSelection.getTab(context, widgetId);
         if (tab != previous) {
             WidgetAnalytics.record(context, WidgetAnalytics.TAB_CHANGED,
-                WidgetAnalytics.TRENDING_STOCKS, tab.section, null);
+                NAME, tab.section, null);
         }
     }
 
     private static void selectType(Context context, int widgetId, int type) {
-        TrendingTab tab = WidgetStore.getTab(context, widgetId);
-        if (type != WidgetStore.getType(context, widgetId, tab)) {
-            WidgetStore.setType(context, widgetId, tab, type);
+        TrendingTab tab = TrendingSelection.getTab(context, widgetId);
+        if (type != TrendingSelection.getType(context, widgetId, tab)) {
+            TrendingSelection.setType(context, widgetId, tab, type);
             WidgetAnalytics.record(context, WidgetAnalytics.TYPE_CHANGED,
-                WidgetAnalytics.TRENDING_STOCKS, tab.section, tab.typeName(type));
+                NAME, tab.section, tab.typeName(type));
         }
-    }
-
-    @Override
-    public void onUpdate(Context context, AppWidgetManager manager, int[] widgetIds) {
-        WidgetAnalytics.recordAdded(context, WidgetAnalytics.TRENDING_STOCKS, widgetIds);
-        updateAll(context);
-    }
-
-    /** The widget was resized, so another number of tabs and rows may fit. */
-    @Override
-    public void onAppWidgetOptionsChanged(
-        Context context, AppWidgetManager manager, int widgetId, Bundle options) {
-        render(context, widgetId, Collections.emptySet());
     }
 
     @Override
     public void onDeleted(Context context, int[] widgetIds) {
         for (int widgetId : widgetIds) {
-            WidgetStore.removeWidget(context, widgetId);
+            TrendingSelection.remove(context, widgetId);
         }
-        WidgetAnalytics.recordRemoved(context, WidgetAnalytics.TRENDING_STOCKS, widgetIds);
+        super.onDeleted(context, widgetIds);
     }
 
-    /** The last widget was removed. */
     @Override
-    public void onDisabled(Context context) {
-        WidgetRefreshJobService.cancel(context, WidgetRefreshJobService.JOB_TRENDING_STOCKS_AUTOMATIC);
-    }
-
-    static boolean isInstalled(Context context) {
-        return widgetIds(context).length > 0;
-    }
-
-    /** Draws the last known data, and downloads the latest when it is time for that. */
-    static void updateAll(Context context) {
-        if (widgetIds(context).length == 0) {
-            return;
-        }
-        renderAll(context, Collections.emptySet());
-        scheduleNext(context, Collections.emptySet());
-    }
-
-    /** @param triedUrls what was downloaded just now, also when that failed */
-    static void scheduleNext(Context context, Set<String> triedUrls) {
-        long now = System.currentTimeMillis();
-        long next = Long.MAX_VALUE;
-        for (String url : requiredUrls(context)) {
-            boolean tried = triedUrls.contains(url);
-            long lastTry = tried ? now : WidgetStore.getResponseTime(context, url);
-            next = Math.min(next, tried && WidgetStore.getResponse(context, url) == null
-                ? UpdateSchedule.retryWithoutData(now)
-                : UpdateSchedule.nextStocksUpdate(lastTry, now));
-        }
-        if (next != Long.MAX_VALUE) {
-            WidgetRefreshJobService.scheduleAt(
-                context, WidgetRefreshJobService.JOB_TRENDING_STOCKS_AUTOMATIC, next);
-        }
+    long nextUpdate(Context context, String url, long lastTry, long now) {
+        return UpdateSchedule.nextStocksUpdate(lastTry, now);
     }
 
     /** Only the lists that are on screen are downloaded, not every tab. */
-    static Set<String> requiredUrls(Context context) {
+    @Override
+    Set<String> requiredUrls(Context context) {
         Set<String> urls = new LinkedHashSet<>();
         String apiBasePath = WidgetStore.getApiBasePath(context);
         if (apiBasePath != null) {
             for (int widgetId : widgetIds(context)) {
-                TrendingTab tab = WidgetStore.getTab(context, widgetId);
+                TrendingTab tab = TrendingSelection.getTab(context, widgetId);
                 urls.add(tab.url(apiBasePath, WidgetStore.getLang(context),
-                    WidgetStore.getType(context, widgetId, tab)));
+                    TrendingSelection.getType(context, widgetId, tab)));
             }
         }
         return urls;
     }
 
-    static void renderAll(Context context, Set<String> failedUrls) {
-        for (int widgetId : widgetIds(context)) {
-            render(context, widgetId, failedUrls);
-        }
-    }
-
-    private static void render(Context context, int widgetId, Set<String> failedUrls) {
-        AppWidgetManager.getInstance(context).updateAppWidget(widgetId, WidgetSize.render(
-            context, widgetId, size -> views(context, widgetId, size, failedUrls)));
-    }
-
-    private static RemoteViews views(
+    @Override
+    RemoteViews views(
         Context context, int widgetId, WidgetSize size, Set<String> failedUrls) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_trending_stocks);
-        TrendingTab tab = WidgetStore.getTab(context, widgetId);
-        int type = WidgetStore.getType(context, widgetId, tab);
+        TrendingTab tab = TrendingSelection.getTab(context, widgetId);
+        int type = TrendingSelection.getType(context, widgetId, tab);
         WidgetTheme theme = WidgetStore.getTheme(context);
 
         theme.applyTo(context, views);
@@ -378,7 +322,7 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
     private static PendingIntent openApp(
         Context context, String route, String target, TrendingTab tab) {
         return WidgetUi.openApp(
-            context, route, WidgetAnalytics.TRENDING_STOCKS, target, tab.section);
+            context, route, NAME, target, tab.section);
     }
 
     /** Second line of a stock: the figure the tab is about, or else the sector. */
@@ -407,9 +351,5 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         return stock.isNull(key)
             ? stock.optString("SectorName")
             : context.getString(label, WidgetUi.number(stock.optDouble(key), decimals));
-    }
-
-    private static int[] widgetIds(Context context) {
-        return WidgetUi.widgetIds(context, TrendingStocksWidgetProvider.class);
     }
 }

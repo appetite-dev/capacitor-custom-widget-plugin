@@ -1,7 +1,7 @@
 # API guide
 
 What the widgets request, what your API has to answer, and what the app around them has to do. It describes
-version 9.1.0. To add
+version 9.2.0. To add
 the widgets to an app, start with the [implementation guide](IMPLEMENTATION.md).
 
 The code is proprietary: using it needs written permission from StockEdge, see [LICENSE](../LICENSE).
@@ -279,7 +279,7 @@ These cannot be set from TypeScript. Another app needs a change in the plugin fo
 
 | What | Value | Where |
 | ---- | ----- | ----- |
-| API paths | See [Requests](#requests) | `FiiDiiWidgetProvider`, `TrendingTab`; on iOS `FiiDiiWidget`, `TrendingTab` |
+| API paths | See [Requests](#requests) | `FiiDiiWidgetProvider`, `TrendingTab`; on iOS `FiiDiiWidget`, `TrendingTab`, all in the `widgets` folders |
 | URL scheme and routes | `stockedge:` | `WidgetUi` and the providers; on iOS `WidgetViews` |
 | App Group on iOS | `group.in.stockedge.app` | `ios/Shared/WidgetStore.swift` |
 | Fixed texts | English | `widget_strings.xml`; on iOS in the Swift files |

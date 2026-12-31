@@ -1,9 +1,12 @@
-# Adds the widget extension target to the Xcode project of the app. Run it once, on a Mac:
+# Adds the widget extension target to the Xcode project of the app, with the widgets that the app chose in
+# plugins.WidgetConfig.widgets of its Capacitor configuration. Run it on a Mac, after `npx cap sync ios`.
+# Run it again when that choice changes: it then only replaces the widgets.
 #
 #   ruby node_modules/se-home-widgets/ios/scripts/add_widget_extension.rb \
 #     ios/App/App.xcodeproj StockEdge <provisioning profile of the extension>
 #
 # Needs the xcodeproj gem, which comes with CocoaPods.
+require 'json'
 require 'pathname'
 require 'xcodeproj'
 
@@ -17,17 +20,45 @@ abort 'Usage: add_widget_extension.rb <App.xcodeproj> <app target> [provisioning
 project = Xcodeproj::Project.open(project_path)
 app = project.targets.find { |target| target.name == app_name }
 abort "No target #{app_name} in #{project_path}" unless app
-abort "#{EXTENSION_NAME} is already in the project" if project.targets.any? { |t| t.name == EXTENSION_NAME }
 
 project_dir = Pathname.new(File.expand_path(project_path)).dirname
 ios_dir = Pathname.new(File.expand_path('..', __dir__))
 relative = ->(path) { Pathname.new(path).relative_path_from(project_dir).to_s }
 
+available_widgets = ios_dir.join('widgets').children.select(&:directory?).map { |dir| dir.basename.to_s }.sort
+config_path = project_dir.join('App', 'capacitor.config.json')
+abort "No #{config_path}. Run `npx cap sync ios` first" unless config_path.exist?
+widgets = JSON.parse(config_path.read).dig('plugins', 'WidgetConfig', 'widgets') || available_widgets
+unknown_widgets = widgets - available_widgets
+abort "Unknown widgets: #{unknown_widgets.join(', ')}. Available: #{available_widgets.join(', ')}" if unknown_widgets.any?
+abort 'plugins.WidgetConfig.widgets is empty, so the app needs no widget extension' if widgets.empty?
+
 # The sources stay in node_modules, so a plugin update also updates the widgets.
+source_dirs = [ios_dir.join('WidgetExtension'), ios_dir.join('Shared')] +
+              widgets.map { |widget| ios_dir.join('widgets', widget) }
+sources = source_dirs.flat_map { |dir| Dir[dir.join('*.swift').to_s].sort }
+conditions = (['$(inherited)'] + widgets.map { |widget| "WIDGET_#{widget.upcase}" }).join(' ')
+
+add_widgets = lambda do |target|
+  target.source_build_phase.clear
+  group = project.main_group[EXTENSION_NAME] || project.main_group.new_group(EXTENSION_NAME)
+  group.clear
+  target.add_file_references(sources.map { |path| group.new_file(relative.call(path)) })
+  target.build_configurations.each do |config|
+    config.build_settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = conditions
+  end
+end
+
+existing = project.targets.find { |target| target.name == EXTENSION_NAME }
+if existing
+  add_widgets.call(existing)
+  project.save
+  puts "#{EXTENSION_NAME} now has: #{widgets.join(', ')}"
+  exit
+end
+
 extension = project.new_target(:app_extension, EXTENSION_NAME, :ios, '16.0', nil, :swift)
-group = project.main_group.new_group(EXTENSION_NAME)
-sources = Dir[ios_dir.join('WidgetExtension', '*.swift').to_s, ios_dir.join('Shared', '*.swift').to_s].sort
-extension.add_file_references(sources.map { |path| group.new_file(relative.call(path)) })
+add_widgets.call(extension)
 
 # The name under the icon of the app. A name made of build settings would be the one of the extension here.
 display_name = lambda do |app_settings|
@@ -75,4 +106,4 @@ app.build_configurations.map { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] }.
 end
 
 project.save
-puts "Added #{EXTENSION_NAME} to #{project_path}. Check the signing of both targets in Xcode."
+puts "Added #{EXTENSION_NAME} with #{widgets.join(', ')} to #{project_path}. Check the signing of both targets in Xcode."
