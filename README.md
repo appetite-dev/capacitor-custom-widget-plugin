@@ -8,7 +8,7 @@ Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Re
 ## Install
 
 ```bash
-npm install github:appetite-dev/capacitor-custom-widget-plugin#v9.0.0
+npm install github:appetite-dev/capacitor-custom-widget-plugin#v9.0.1
 npx cap sync
 ```
 

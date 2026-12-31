@@ -1,6 +1,6 @@
 {
   "name": "se-home-widgets",
-  "version": "9.0.0",
+  "version": "9.0.1",
   "private": true,
   "description": "StockEdge home screen widgets: latest FII/DII activity and trending stocks",
   "main": "dist/plugin.cjs.js",
@@ -20,7 +20,7 @@
     "email": "sanjib.mandal@stockedge.com",
     "url": "https://web.stockedge.com"
   },
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/appetite-dev/capacitor-custom-widget-plugin.git"

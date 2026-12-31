@@ -2,6 +2,11 @@
 
 The major version follows the Capacitor major version: 9.x of this plugin is for Capacitor 9, and 8.x for Capacitor 8.
 
+## 9.0.1 (31 Dec, 2026)
+
+- Changed
+    - `package.json` and the podspec point to the proprietary license of StockEdge in `LICENSE`, instead of saying `UNLICENSED`. The license itself is the same, and so are the widgets
+
 ## 9.0.0 (31 Dec, 2026)
 
 - Changed

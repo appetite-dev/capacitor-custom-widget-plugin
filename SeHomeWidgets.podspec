@@ -7,7 +7,7 @@ Pod::Spec.new do |s|
   s.name = 'SeHomeWidgets'
   s.version = package['version']
   s.summary = package['description']
-  s.license = package['license']
+  s.license = { :type => 'Proprietary', :file => 'LICENSE' }
   s.homepage = 'https://stockedge.com'
   s.authors = { package['author']['name'] => package['author']['email'] }
   s.source = { :path => '.' }

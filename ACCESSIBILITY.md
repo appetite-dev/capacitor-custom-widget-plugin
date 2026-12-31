@@ -2,7 +2,7 @@
 
 Everyone should be able to read and use the StockEdge home screen widgets, also with a screen reader, a
 large font size or high contrast. This page says what works, what does not work yet, and how to report a
-barrier. It describes version 9.0.0.
+barrier. It describes version 9.0.1.
 
 The widgets have not been audited against a standard such as WCAG, so we do not claim that they conform to
 one. We use the WCAG 2.2 AA contrast of 4.5:1 for text as our target.
