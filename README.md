@@ -16,7 +16,8 @@ npx cap sync
 | ------ | --------- |
 | 8.x    | 8         |
 
-See [CHANGELOG.md](CHANGELOG.md) for the changes in each version.
+See [CHANGELOG.md](CHANGELOG.md) for the changes in each version, and the [API and integration guide](docs/API.md)
+for the API that the widgets need.
 
 ## Usage
 
