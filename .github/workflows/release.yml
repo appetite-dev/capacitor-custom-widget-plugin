@@ -1,0 +1,40 @@
+# Publishes a GitHub release, with the notes from CHANGELOG.md, for every version tag without one.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+    branches: [master]
+    paths: ['.github/workflows/release.yml'] # does not apply to tags
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # all tags
+      - name: Publish missing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          published=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          newest=$(git tag --list 'v*' --sort=-version:refname | sed -n 1p)
+          for tag in $(git tag --list 'v*' --sort=version:refname); do
+            if grep -qxF -- "$tag" <<< "$published"; then
+              continue
+            fi
+            awk -v heading="## ${tag#v} " \
+              '/^## / { found = index($0, heading) == 1; next } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            latest=false
+            if [ "$tag" = "$newest" ]; then latest=true; fi
+            gh release create "$tag" --verify-tag --title "${tag#v}" \
+              --notes-file "$RUNNER_TEMP/notes.md" --latest="$latest"
+          done
