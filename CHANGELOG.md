@@ -1,6 +1,13 @@
 # Changelog
 
-The major version follows the Capacitor major version: 8.x of this plugin is for Capacitor 8.
+The major version follows the Capacitor major version: 9.x of this plugin is for Capacitor 9, and 8.x for Capacitor 8.
+
+## 9.0.0 (31 Dec, 2026)
+
+- Changed
+    - Requires Capacitor 9. Apps with Capacitor 8 stay on 8.3.1
+    - iOS: requires iOS 16, like Capacitor 9. This also applies to the widget extension
+    - Nothing changes in the widgets, in `setConfig` or in `getAnalytics`
 
 ## 8.3.1 (31 Dec, 2026)
 

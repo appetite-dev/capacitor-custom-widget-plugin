@@ -1,6 +1,6 @@
 # se-home-widgets
 
-Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Requires Capacitor 8.
+Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Requires Capacitor 9.
 
 - **Latest FII/DII Activity**
 - **Trending Stocks**, with the Price Movers, Volume Shockers, 52 Week High Low and All Time High Low tabs
@@ -8,13 +8,18 @@ Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Re
 ## Install
 
 ```bash
-npm install github:appetite-dev/capacitor-custom-widget-plugin#v8.3.1
+npm install github:appetite-dev/capacitor-custom-widget-plugin#v9.0.0
 npx cap sync
 ```
 
 | Plugin | Capacitor |
 | ------ | --------- |
+| 9.x    | 9         |
 | 8.x    | 8         |
+
+For an app with Capacitor 8, install `#v8.3.1`.
+
+Version 9 needs the same as Capacitor 9: Node.js 24, Android 8 (API 26) and iOS 16.
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each version, and the [API and integration guide](docs/API.md)
 for the API that the widgets need.

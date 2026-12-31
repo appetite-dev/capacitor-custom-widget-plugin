@@ -1,7 +1,7 @@
 # API and integration guide
 
 What the widgets request, what your API has to answer, and what the app around them has to do. It describes
-version 8.3.1.
+version 9.0.0.
 
 The code is proprietary: using it needs written permission from StockEdge, see [LICENSE](../LICENSE).
 

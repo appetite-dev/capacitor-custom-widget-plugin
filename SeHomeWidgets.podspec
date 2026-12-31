@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.authors = { package['author']['name'] => package['author']['email'] }
   s.source = { :path => '.' }
   s.source_files = 'ios/Shared/**/*.swift', 'ios/Sources/**/*.swift'
-  s.ios.deployment_target = '15.0'
+  s.ios.deployment_target = '16.0'
   s.dependency 'Capacitor'
-  s.swift_version = '5.1'
+  s.swift_version = '5.7'
 end

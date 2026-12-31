@@ -1,6 +1,6 @@
 {
   "name": "se-home-widgets",
-  "version": "8.3.1",
+  "version": "9.0.0",
   "private": true,
   "description": "StockEdge home screen widgets: latest FII/DII activity and trending stocks",
   "main": "dist/plugin.cjs.js",
@@ -36,13 +36,13 @@
     "watch": "node node_modules/typescript/bin/tsc --watch"
   },
   "devDependencies": {
-    "@capacitor/android": "^8.0.0",
-    "@capacitor/core": "^8.0.0",
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
     "rollup": "^4.53.2",
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
-    "@capacitor/core": ">=8.0.0"
+    "@capacitor/core": ">=9.0.0"
   },
   "capacitor": {
     "ios": {

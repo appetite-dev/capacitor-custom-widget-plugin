@@ -23,7 +23,7 @@ npm install
 npm run build
 ```
 
-The widgets run only inside an app, so test them in a Capacitor 8 app that has the plugin installed. The
+The widgets run only inside an app, so test them in a Capacitor 9 app that has the plugin installed. The
 [README](README.md) explains how to install it, what lives where, and the extra steps for iOS.
 
 ## Make a change

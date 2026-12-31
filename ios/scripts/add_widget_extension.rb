@@ -24,7 +24,7 @@ ios_dir = Pathname.new(File.expand_path('..', __dir__))
 relative = ->(path) { Pathname.new(path).relative_path_from(project_dir).to_s }
 
 # The sources stay in node_modules, so a plugin update also updates the widgets.
-extension = project.new_target(:app_extension, EXTENSION_NAME, :ios, '15.0', nil, :swift)
+extension = project.new_target(:app_extension, EXTENSION_NAME, :ios, '16.0', nil, :swift)
 group = project.main_group.new_group(EXTENSION_NAME)
 sources = Dir[ios_dir.join('WidgetExtension', '*.swift').to_s, ios_dir.join('Shared', '*.swift').to_s].sort
 extension.add_file_references(sources.map { |path| group.new_file(relative.call(path)) })
@@ -40,7 +40,7 @@ extension.build_configurations.each do |config|
   settings['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
   settings['SKIP_INSTALL'] = 'YES'
   settings['SWIFT_VERSION'] = '5.0'
-  settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+  settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
   settings['LD_RUNPATH_SEARCH_PATHS'] =
     ['$(inherited)', '@executable_path/Frameworks', '@executable_path/../../Frameworks']
   # Must stay equal to the app's, or App Store Connect complains.
