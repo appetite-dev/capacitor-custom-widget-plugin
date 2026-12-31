@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/appetite-dev/capacitor-custom-widget-plugin/security/advisories/new
+    about: Private, only the maintainers can see it. Please do not open a public issue.
+  - name: Help with the StockEdge app
+    url: https://web.stockedge.com
+    about: For questions about the app, your account or your subscription, write to support@stockedge.com.

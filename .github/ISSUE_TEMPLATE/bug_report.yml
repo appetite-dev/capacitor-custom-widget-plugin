@@ -1,0 +1,66 @@
+name: Bug report
+description: Something in a widget or in the plugin does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do not include passwords, access tokens, PAN, bank or demat details, or your portfolio, also not in screenshots.
+        Report security problems [privately](https://github.com/appetite-dev/capacitor-custom-widget-plugin/security/advisories/new) instead.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - Latest FII/DII Activity widget
+        - Trending Stocks widget
+        - Both widgets
+        - Plugin API (setConfig or getAnalytics)
+        - Installation or build
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - iOS
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: 8.3.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and system version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add the Trending Stocks widget
+        2. Tap Losers
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Screenshots, logs and settings
+      description: Theme, language, widget size and font size of the phone help with display problems.
