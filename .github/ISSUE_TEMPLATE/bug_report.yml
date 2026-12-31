@@ -16,6 +16,7 @@ body:
         - Trending Stocks widget
         - Both widgets
         - Plugin API (setConfig or getAnalytics)
+        - Accessibility
         - Installation or build
     validations:
       required: true

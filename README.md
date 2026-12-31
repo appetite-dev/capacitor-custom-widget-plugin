@@ -109,6 +109,11 @@ shows the ones that do, with arrows to the others.
 - `ios/WidgetExtension/`: the widgets
 - `ios/scripts/`: adds the extension to the Xcode project
 
+## Accessibility
+
+See [ACCESSIBILITY.md](ACCESSIBILITY.md) for what the widgets support, the known limitations and how to
+report a barrier.
+
 ## Develop
 
 ```bash
