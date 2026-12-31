@@ -2,6 +2,16 @@
 
 The major version follows the Capacitor major version: 8.x of this plugin is for Capacitor 8.
 
+## 8.3.1 (31 Dec, 2026)
+
+Documentation only. The widgets work the same as in 8.3.0.
+
+- Added
+    - [API and integration guide](https://github.com/appetite-dev/capacitor-custom-widget-plugin/blob/master/docs/API.md): the API paths, the form of the answers, when the widgets call the API, and the links that they open
+    - [Accessibility statement](https://github.com/appetite-dev/capacitor-custom-widget-plugin/blob/master/ACCESSIBILITY.md): what the widgets support, the known limitations, and how to report a barrier
+    - [Contributing guidelines](https://github.com/appetite-dev/capacitor-custom-widget-plugin/blob/master/CONTRIBUTING.md), [code of conduct](https://github.com/appetite-dev/capacitor-custom-widget-plugin/blob/master/CODE_OF_CONDUCT.md) and [security policy](https://github.com/appetite-dev/capacitor-custom-widget-plugin/blob/master/SECURITY.md)
+    - Forms for bug reports and feature requests, and a template for pull requests
+
 ## 8.3.0 (31 Dec, 2026)
 
 - Added
