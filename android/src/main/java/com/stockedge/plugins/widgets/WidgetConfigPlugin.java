@@ -51,9 +51,15 @@ public class WidgetConfigPlugin extends Plugin {
             call.reject("apiBasePath must be an https URL");
             return;
         }
+        JSObject colors = call.getObject("colors");
+        String invalidColor = colors == null ? null : WidgetTheme.findInvalidColor(colors);
+        if (invalidColor != null) {
+            call.reject("colors." + invalidColor + " must be a color like #1B1B1B");
+            return;
+        }
         // The app calls this on every start, so do nothing when the widgets already use this config.
         if (WidgetStore.setConfig(
-            getContext(), apiBasePath, call.getString("lang"), call.getString("theme"))) {
+            getContext(), apiBasePath, call.getString("lang"), call.getString("theme"), colors)) {
             FiiDiiWidgetProvider.updateAll(getContext());
             TrendingStocksWidgetProvider.updateAll(getContext());
         } else {

@@ -9,6 +9,8 @@ enum WidgetStore {
     private static let apiBasePathKey = "widget_api_base_path"
     private static let langKey = "widget_lang"
     private static let themeKey = "widget_theme"
+    private static let colorsKey = "widget_colors"
+    private static let appIconKey = "widget_app_icon"
     private static let tabKey = "widget_trending_tab"
     private static let typeKeyPrefix = "widget_trending_type_"
     private static let responseKeyPrefix = "widget_response_"
@@ -36,9 +38,21 @@ enum WidgetStore {
         defaults?.string(forKey: themeKey)
     }
 
+    /// Colours of the app that replace those of the theme, by their name in the TS code.
+    static var colors: [String: String] {
+        defaults?.dictionary(forKey: colorsKey) as? [String: String] ?? [:]
+    }
+
+    /// The icon of the app as an image file. An extension cannot read it from the app itself.
+    static var appIcon: Data? {
+        defaults?.data(forKey: appIconKey)
+    }
+
     /// Returns false when the widgets already use this configuration.
     /// - Parameter lang: nil or empty for English
-    static func setConfig(apiBasePath: String, lang: String?, themeCode: String?) -> Bool {
+    static func setConfig(
+        apiBasePath: String, lang: String?, themeCode: String?, colors: [String: String], appIcon: Data?
+    ) -> Bool {
         guard let defaults = defaults else { return false }
         var basePath = apiBasePath
         while basePath.hasSuffix("/") {
@@ -46,7 +60,8 @@ enum WidgetStore {
         }
         let newLang = (lang ?? "").isEmpty ? defaultLang : lang ?? defaultLang
         let isNewApi = basePath != self.apiBasePath || newLang != self.lang
-        guard isNewApi || themeCode != self.themeCode else { return false }
+        guard isNewApi || themeCode != self.themeCode || colors != self.colors || appIcon != self.appIcon
+        else { return false }
 
         if isNewApi {
             for key in defaults.dictionaryRepresentation().keys
@@ -57,6 +72,8 @@ enum WidgetStore {
         defaults.set(basePath, forKey: apiBasePathKey)
         defaults.set(newLang, forKey: langKey)
         defaults.set(themeCode, forKey: themeKey)
+        defaults.set(colors, forKey: colorsKey)
+        defaults.set(appIcon, forKey: appIconKey)
         return true
     }
 

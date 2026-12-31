@@ -2,6 +2,16 @@
 
 The major version follows the Capacitor major version: 9.x of this plugin is for Capacitor 9, and 8.x for Capacitor 8.
 
+## 9.1.0 (31 Dec, 2026)
+
+- Added
+    - `colors` in `WidgetConfig.setConfig`: the colours of your app. Those that you do not send come from `theme`, as before
+    - [Implementation guide](https://github.com/appetite-dev/capacitor-custom-widget-plugin/blob/master/docs/IMPLEMENTATION.md): what is required, and how to add the widgets to an app step by step
+    - iOS: the headers show the icon of the app, as on Android
+- Changed
+    - The widgets ask to open the app by its own name, instead of "StockEdge"
+    - Android: the pictures in the widget picker have a neutral logo. An app can replace them with its own
+
 ## 9.0.1 (31 Dec, 2026)
 
 - Changed

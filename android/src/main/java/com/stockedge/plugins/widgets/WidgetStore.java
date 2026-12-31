@@ -2,6 +2,9 @@ package com.stockedge.plugins.widgets;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.util.Objects;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Persists the configuration from the TS code, the last API responses and the selected tab of each widget. */
 final class WidgetStore {
@@ -11,6 +14,7 @@ final class WidgetStore {
     private static final String KEY_API_BASE_PATH = "api_base_path";
     private static final String KEY_LANG = "lang";
     private static final String KEY_THEME = "theme";
+    private static final String KEY_COLORS = "colors";
     private static final String DEFAULT_LANG = "en";
     private static final String TIME_SUFFIX = "#time";
 
@@ -28,14 +32,18 @@ final class WidgetStore {
 
     /**
      * @param lang null or empty for English
+     * @param colors colours of the app that replace those of the theme, or null
      * @return false when the widgets already use this configuration
      */
-    static boolean setConfig(Context context, String apiBasePath, String lang, String themeCode) {
+    static boolean setConfig(
+        Context context, String apiBasePath, String lang, String themeCode, JSONObject colors) {
         String newBasePath = apiBasePath.replaceAll("/+$", "");
         String newLang = lang == null || lang.isEmpty() ? DEFAULT_LANG : lang;
         boolean isNewApi = !newBasePath.equals(getApiBasePath(context))
             || !newLang.equals(getLang(context));
-        if (!isNewApi && WidgetTheme.fromCode(themeCode) == getTheme(context)) {
+        String newColors = colors == null ? null : colors.toString();
+        if (!isNewApi && Objects.equals(themeCode, config(context).getString(KEY_THEME, null))
+            && Objects.equals(newColors, config(context).getString(KEY_COLORS, null))) {
             return false;
         }
         if (isNewApi) {
@@ -45,12 +53,19 @@ final class WidgetStore {
             .putString(KEY_API_BASE_PATH, newBasePath)
             .putString(KEY_LANG, newLang)
             .putString(KEY_THEME, themeCode)
+            .putString(KEY_COLORS, newColors)
             .apply();
         return true;
     }
 
     static WidgetTheme getTheme(Context context) {
-        return WidgetTheme.fromCode(config(context).getString(KEY_THEME, null));
+        String colors = config(context).getString(KEY_COLORS, null);
+        try {
+            return new WidgetTheme(config(context).getString(KEY_THEME, null),
+                colors == null ? null : new JSONObject(colors));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e); // setConfig wrote it from a JSONObject
+        }
     }
 
     // Responses are keyed by full URL, so data of one environment is never shown for another.

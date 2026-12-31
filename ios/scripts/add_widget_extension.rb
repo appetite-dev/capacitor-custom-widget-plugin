@@ -29,10 +29,19 @@ group = project.main_group.new_group(EXTENSION_NAME)
 sources = Dir[ios_dir.join('WidgetExtension', '*.swift').to_s, ios_dir.join('Shared', '*.swift').to_s].sort
 extension.add_file_references(sources.map { |path| group.new_file(relative.call(path)) })
 
+# The name under the icon of the app. A name made of build settings would be the one of the extension here.
+display_name = lambda do |app_settings|
+  info_plist = app_settings['INFOPLIST_FILE']
+  name = app_settings['INFOPLIST_KEY_CFBundleDisplayName']
+  name ||= Xcodeproj::Plist.read_from_path(project_dir.join(info_plist).to_s)['CFBundleDisplayName'] if info_plist
+  name.nil? || name.include?('$(') ? app_name : name
+end
+
 extension.build_configurations.each do |config|
   app_settings = app.build_configurations.find { |c| c.name == config.name }.build_settings
   settings = config.build_settings
   settings['PRODUCT_NAME'] = '$(TARGET_NAME)'
+  settings['WIDGETS_APP_NAME'] = display_name.call(app_settings)
   settings['PRODUCT_BUNDLE_IDENTIFIER'] = "#{app_settings['PRODUCT_BUNDLE_IDENTIFIER']}.widgets"
   settings['INFOPLIST_FILE'] = relative.call(ios_dir.join('WidgetExtension', 'Info.plist'))
   settings['CODE_SIGN_ENTITLEMENTS'] = relative.call(ios_dir.join('WidgetExtension', 'WidgetExtension.entitlements'))

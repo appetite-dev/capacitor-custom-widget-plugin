@@ -8,7 +8,7 @@ Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Re
 ## Install
 
 ```bash
-npm install github:appetite-dev/capacitor-custom-widget-plugin#v9.0.1
+npm install github:appetite-dev/capacitor-custom-widget-plugin#v9.1.0
 npx cap sync
 ```
 
@@ -21,8 +21,9 @@ For an app with Capacitor 8, install `#v8.3.1`.
 
 Version 9 needs the same as Capacitor 9: Node.js 24, Android 8 (API 26) and iOS 16.
 
-See [CHANGELOG.md](CHANGELOG.md) for the changes in each version, and the [API and integration guide](docs/API.md)
-for the API that the widgets need.
+See [CHANGELOG.md](CHANGELOG.md) for the changes in each version, the
+[implementation guide](docs/IMPLEMENTATION.md) for adding the widgets to an app, and the
+[API guide](docs/API.md) for the API that the widgets need.
 
 ## Usage
 
@@ -35,6 +36,9 @@ await WidgetConfig.setConfig({ apiBasePath: 'https://api.example.com', lang: 'en
 Call it when the app starts and whenever the language or the theme changes. `lang` is the language of the
 names that the API returns, `en` by default. The fixed texts of the widgets are in English. Until the first call the widgets ask the
 user to open the app, because they have no API base path.
+
+The widgets show the name and the icon of your app by themselves. To use its colours too, send them as
+`colors`, see the [implementation guide](docs/IMPLEMENTATION.md#3-use-the-colours-of-your-app-optional).
 
 ## Analytics
 
@@ -108,7 +112,7 @@ shows the ones that do, with arrows to the others.
   - `FiiDiiWidgetProvider`, `TrendingStocksWidgetProvider`: the widgets
   - `TabStrip`: decides which tabs fit
   - `WidgetRefreshJobService`: downloads the data in the background
-  - `WidgetTheme`: the colours of each app theme
+  - `WidgetTheme`: the colours, from the app or from a built-in theme
   - `WidgetAnalytics`: keeps the events until the app collects them
 - `ios/Sources/WidgetConfigPlugin/`: receives `setConfig`, runs inside the app
 - `ios/Shared/`: storage used by the app and by the widgets

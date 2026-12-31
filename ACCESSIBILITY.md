@@ -2,7 +2,7 @@
 
 Everyone should be able to read and use the StockEdge home screen widgets, also with a screen reader, a
 large font size or high contrast. This page says what works, what does not work yet, and how to report a
-barrier. It describes version 9.0.1.
+barrier. It describes version 9.1.0.
 
 The widgets have not been audited against a standard such as WCAG, so we do not claim that they conform to
 one. We use the WCAG 2.2 AA contrast of 4.5:1 for text as our target.
@@ -14,8 +14,9 @@ one. We use the WCAG 2.2 AA contrast of 4.5:1 for text as our target.
   the selected Gainers/Losers or High/Low are announced, and each refresh button names its widget.
 - **Not only colour**: rises and falls also have a plus or minus sign. The large FII/DII tiles say Net Buy
   or Net Sell.
-- **Contrast**: the widgets follow the theme of the StockEdge app. High Contrast is the theme for accessible
+- **Contrast**: the widgets follow the theme of the app. High Contrast is the theme for accessible
   colours. All text in High Contrast and Dark has a contrast of at least 4.5:1.
+  An app that sends its own colours has to check their contrast itself.
 - **Large fonts (Android)**: text follows the font size of the phone. When less fits, the widget shows fewer
   rows instead of cutting them off.
 - **Tapping (Android)**: refresh, tabs and Gainers/Losers or High/Low are at least 48dp high.

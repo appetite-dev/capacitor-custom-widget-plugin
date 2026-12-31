@@ -22,15 +22,24 @@ struct WidgetHeader<Tabs: View>: View {
         VStack(spacing: 0) {
             HStack(alignment: .center) {
                 Link(destination: appURL(route)) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(title)
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(theme.textPrimary)
-                        Text(status)
-                            .font(.system(size: 11))
-                            .foregroundColor(theme.textPrimary)
+                    HStack(spacing: 8) {
+                        if let icon = WidgetStore.appIcon.flatMap(UIImage.init(data:)) {
+                            Image(uiImage: icon)
+                                .resizable()
+                                .frame(width: 30, height: 30)
+                                .clipShape(RoundedRectangle(cornerRadius: 7))
+                                .accessibilityHidden(true)
+                        }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(title)
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundColor(theme.textPrimary)
+                            Text(status)
+                                .font(.system(size: 11))
+                                .foregroundColor(theme.textPrimary)
+                        }
+                        .lineLimit(1)
                     }
-                    .lineLimit(1)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
@@ -89,9 +98,13 @@ struct WidgetMessage: View {
 }
 
 enum WidgetText {
-    static let openApp = "Open StockEdge once to load data"
+    /// The script that adds the extension gives it the name of the app.
+    private static let appName =
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "the app"
+
+    static let openApp = "Open \(appName) once to load data"
     static let loading = "Loading…"
-    static let loadFailed = "Couldn't load data. Open StockEdge and try again later."
+    static let loadFailed = "Couldn't load data. Open \(appName) and try again later."
 
     static func updateFailed(_ shown: String) -> String {
         "Couldn't update. Showing \(shown)"

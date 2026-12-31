@@ -1,6 +1,6 @@
 {
   "name": "se-home-widgets",
-  "version": "9.0.1",
+  "version": "9.1.0",
   "private": true,
   "description": "StockEdge home screen widgets: latest FII/DII activity and trending stocks",
   "main": "dist/plugin.cjs.js",

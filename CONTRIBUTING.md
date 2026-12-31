@@ -40,7 +40,8 @@ The widgets run only inside an app, so test them in a Capacitor 9 app that has t
 - `WidgetConfigPlugin` is the only class on Android that uses Capacitor. Keep it that way, so that updates of
   Capacitor do not affect the widgets.
 - The plugin has no analytics of its own. It records events, and the app sends them.
-- Colours come from the themes of the StockEdge app. Do not add other colours.
+- Name, logo and colours come from the app that uses the plugin. Do not write any of them into the widgets.
+  A new colour also has to be added to `WidgetColors`, to `WidgetTheme` on both platforms and to `docs/API.md`.
 - Everything has to work on Android and iOS. Say so in the pull request when you could test only one.
 - Check visible changes in Light, Dark and High Contrast, with a small widget, a large font size, and in
   English, Hindi and Bengali.

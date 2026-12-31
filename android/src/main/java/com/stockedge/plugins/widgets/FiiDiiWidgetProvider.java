@@ -134,7 +134,7 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         String apiBasePath = WidgetStore.getApiBasePath(context);
         if (apiBasePath == null) {
             views.setViewVisibility(R.id.widget_refresh, View.GONE);
-            views.setTextViewText(R.id.widget_message, context.getString(R.string.widget_open_app));
+            views.setTextViewText(R.id.widget_message, WidgetUi.openAppText(context));
             views.setOnClickPendingIntent(R.id.widget_message, openApp(
                 context, "/app/markets", WidgetAnalytics.TARGET_MESSAGE));
             return views;

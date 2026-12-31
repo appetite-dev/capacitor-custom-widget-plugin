@@ -41,5 +41,5 @@
     <string name="widget_updated">Updated %1$s</string>
     <string name="widget_update_failed">Couldn\'t update. Showing %1$s</string>
     <string name="widget_load_failed">Couldn\'t load data. Tap refresh to try again.</string>
-    <string name="widget_open_app">Open StockEdge once to load data</string>
+    <string name="widget_open_app">Open %1$s once to load data</string>
 </resources>

@@ -57,6 +57,12 @@ final class WidgetUi {
         return new SimpleDateFormat("d MMM, h:mm a", INDIA).format(new Date(millis));
     }
 
+    /** Shown until the app has sent its configuration. */
+    static String openAppText(Context context) {
+        CharSequence appName = context.getApplicationInfo().loadLabel(context.getPackageManager());
+        return context.getString(R.string.widget_open_app, appName);
+    }
+
     /**
      * Opens a route of the app, through its launcher activity so that no start-up check is skipped.
      * Widget, target and tab are for analytics. Tab is null where it does not apply.

@@ -185,7 +185,7 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             views.setViewVisibility(R.id.widget_refresh, View.GONE);
             views.setViewVisibility(R.id.widget_tabs, View.GONE);
             views.setViewVisibility(R.id.widget_types, View.GONE);
-            views.setTextViewText(R.id.widget_message, context.getString(R.string.widget_open_app));
+            views.setTextViewText(R.id.widget_message, WidgetUi.openAppText(context));
             views.setOnClickPendingIntent(R.id.widget_message, openApp(
                 context, "/app/markets", WidgetAnalytics.TARGET_MESSAGE, tab));
             return views;

@@ -1,25 +1,53 @@
 import SwiftUI
 
-/// Colours of the app themes, from the src/theme/*-custom-variable.scss files of the app.
+/// Colours of the widgets: those that the app sends, and for the others the ones of a built-in theme.
 struct WidgetTheme {
-    let background: Color // --se-bg-secondary
-    let textPrimary: Color // --se-grey
-    let textSecondary: Color // --se-grey-medium
-    let positive: Color // --se-positive
-    let negative: Color // --se-negetive
-    let headerBackground: Color // --se-header in light, --se-button-group-active-background in the others
-    let segmentBackground: Color // --se-segment-background
-    let segmentSelected: Color // --se-segment-indicator-color
-    let segmentSelectedText: Color // --se-button-bar-text-active
-    let segmentText: Color // --se-button-bar-text-inactive
-    let positiveBackground: Color // --se-light-positive
-    let negativeBackground: Color // --se-light-negative
-    let cardBackground: Color // --se-grey-extra-light
-    let avatarBackground: Color // --se-button-group-active-background
-    let avatarText: Color // --se-blue-white in light, --se-grey in the others
+    var background: Color
+    var textPrimary: Color
+    var textSecondary: Color
+    var positive: Color
+    var negative: Color
+    var headerBackground: Color
+    var segmentBackground: Color
+    var segmentSelected: Color
+    var segmentSelectedText: Color
+    var segmentText: Color
+    var positiveBackground: Color
+    var negativeBackground: Color
+    var cardBackground: Color
+    var avatarBackground: Color
+    var avatarText: Color
 
-    /// The theme of the app. Light is its default.
+    /// Names of the colours in the TS code. Its border is only for Android.
+    private static let names: [String: WritableKeyPath<WidgetTheme, Color>] = [
+        "background": \.background,
+        "textPrimary": \.textPrimary,
+        "textSecondary": \.textSecondary,
+        "positive": \.positive,
+        "negative": \.negative,
+        "headerBackground": \.headerBackground,
+        "segmentBackground": \.segmentBackground,
+        "segmentSelected": \.segmentSelected,
+        "segmentSelectedText": \.segmentSelectedText,
+        "segmentText": \.segmentText,
+        "positiveBackground": \.positiveBackground,
+        "negativeBackground": \.negativeBackground,
+        "cardBackground": \.cardBackground,
+        "avatarBackground": \.avatarBackground,
+        "avatarText": \.avatarText
+    ]
+
     static var current: WidgetTheme {
+        var theme = builtIn
+        for (name, text) in WidgetStore.colors {
+            if let path = names[name], let rgb = WidgetColor.rgb(text) {
+                theme[keyPath: path] = Color(hex: rgb)
+            }
+        }
+        return theme
+    }
+
+    private static var builtIn: WidgetTheme {
         switch WidgetStore.themeCode {
         case "dark": return dark
         case "high-contrast-dark": return highContrastDark

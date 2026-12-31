@@ -1,11 +1,11 @@
-# API and integration guide
+# API guide
 
 What the widgets request, what your API has to answer, and what the app around them has to do. It describes
-version 9.0.1.
+version 9.1.0. To add
+the widgets to an app, start with the [implementation guide](IMPLEMENTATION.md).
 
 The code is proprietary: using it needs written permission from StockEdge, see [LICENSE](../LICENSE).
 
-- [Quick start](#quick-start)
 - [Plugin methods](#plugin-methods)
 - [Requests](#requests)
 - [Latest FII/DII Activity](#latest-fiidii-activity)
@@ -14,25 +14,6 @@ The code is proprietary: using it needs written permission from StockEdge, see [
 - [Links that the widgets open](#links-that-the-widgets-open)
 - [What is fixed in the plugin](#what-is-fixed-in-the-plugin)
 - [Problems](#problems)
-
-## Quick start
-
-1. Install the plugin as described in the [README](../README.md#install).
-2. Provide the five API paths below on one https address.
-3. Send the configuration when the app starts, and again when the language or the theme changes:
-
-   ```ts
-   import { WidgetConfig } from 'se-home-widgets';
-
-   await WidgetConfig.setConfig({
-     apiBasePath: 'https://api.example.com',
-     lang: 'en',
-     theme: 'light',
-   });
-   ```
-
-4. Handle the [links](#links-that-the-widgets-open) that the widgets open.
-5. On iOS, add the widget extension, see [iOS setup](../README.md#ios-setup).
 
 ## Plugin methods
 
@@ -45,12 +26,36 @@ Both methods work on Android and iOS only. On the web they reject, so check
 | ------------- | --------------------------------------------- | -------- | ------- |
 | `apiBasePath` | `string`                                      | Yes      | Address of the API, starting with `https://`. The paths below are added to it |
 | `lang`        | `string`                                      | No       | Sent to the API as `lang`. Default `en` |
-| `theme`       | `'light' \| 'dark' \| 'high-contrast-dark'`   | No       | Colours of the widgets. Default `light` |
+| `theme`       | `'light' \| 'dark' \| 'high-contrast-dark'`   | No       | Built-in colours of the widgets. Default `light` |
+| `colors`      | `Partial<WidgetColors>`                       | No       | Colours of your app, see [Colors](#colors). The others come from `theme` |
 
 - It rejects with `apiBasePath must be an https URL` when the address is missing or not https.
+- It rejects with, for example, `colors.positive must be a color like #1B1B1B` when a colour is not `#RRGGBB`
+  or `#RGB`.
 - Calling it again with the same values does nothing, so it is safe to call on every start.
 - A new `apiBasePath` or `lang` deletes the stored data and calls the API at once.
-- Leaving out `lang` or `theme` sets it back to the default.
+- Leaving out `lang`, `theme` or `colors` sets it back to the default.
+
+### Colors
+
+| Name | Used for |
+| ---- | -------- |
+| `background` | Whole widget |
+| `border` | Line around the widget. Android only. When it is missing, `background` is used if you send it |
+| `textPrimary` | Titles, names, prices and the selected tab |
+| `textSecondary` | Details, the other tabs, arrows and refresh |
+| `positive` | Text of rises and net buy |
+| `negative` | Text of falls and net sell |
+| `headerBackground` | Behind the title and the tabs |
+| `segmentBackground` | Behind Gainers/Losers and High/Low |
+| `segmentSelected` | Behind the selected one of them |
+| `segmentSelectedText` | Text of the selected one |
+| `segmentText` | Text of the other one |
+| `positiveBackground` | Behind rises and net buy |
+| `negativeBackground` | Behind falls and net sell |
+| `cardBackground` | Behind each stock, and behind an unchanged price |
+| `avatarBackground` | Circle with the first letter of a stock |
+| `avatarText` | That letter |
 
 ### getAnalytics()
 
@@ -248,7 +253,7 @@ A tap opens the app with a URL of the form `stockedge:/<route>`:
 | Derivatives tile | `/fii-activity?section=derivatives&underlying-type={UnderlyingTypeCode}&instrument-type={InstrumentTypeCode}` |
 | Header of Trending Stocks | `/trending-stocks?section={tab}` |
 | A stock | `/share/{Slug or SecuritySlug}/{SecurityID}?section=prices` |
-| "Open StockEdge once to load data" | `/app/markets` |
+| "Open … once to load data", with the name of the app | `/app/markets` |
 
 - The values in the `/fii-activity` routes are in lower case, for example `fii-dii-type=fii`.
 - `{tab}` is `price-movers`, `volume-shockers`, `52-week-high-low` or `all-time-high-low`.
@@ -277,17 +282,17 @@ These cannot be set from TypeScript. Another app needs a change in the plugin fo
 | API paths | See [Requests](#requests) | `FiiDiiWidgetProvider`, `TrendingTab`; on iOS `FiiDiiWidget`, `TrendingTab` |
 | URL scheme and routes | `stockedge:` | `WidgetUi` and the providers; on iOS `WidgetViews` |
 | App Group on iOS | `group.in.stockedge.app` | `ios/Shared/WidgetStore.swift` |
-| Colours | The themes of the StockEdge app | `WidgetTheme` |
 | Fixed texts | English | `widget_strings.xml`; on iOS in the Swift files |
 | Update times | Indian market | `UpdateSchedule` |
 
-On Android the header shows the icon of the app that uses the plugin.
+The name, the logo and the colours come from the app that uses the plugin, see the
+[implementation guide](IMPLEMENTATION.md#what-is-required).
 
 ## Problems
 
 | The widget shows | Reason |
 | ---------------- | ------ |
-| "Open StockEdge once to load data" | `setConfig` was not called yet |
+| "Open … once to load data", with the name of the app | `setConfig` was not called yet |
 | "Loading…" for long | No connection yet. The widget waits for one |
 | "Couldn't load data" | The status was not `200`, or the JSON does not have the form above |
 | "Couldn't update. Showing …" | The last call failed, so the widget shows older data |
