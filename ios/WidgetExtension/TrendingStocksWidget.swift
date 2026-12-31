@@ -117,7 +117,10 @@ struct TrendingStocksProvider: TimelineProvider {
         let type = WidgetStore.trendingType(tab: tab.rawValue)
         WidgetAPI.load(tab.path(type: type)) { content in
             let entry = TrendingStocksEntry(date: Date(), tab: tab, type: type, content: content)
-            completion(Timeline(entries: [entry], policy: .after(UpdateSchedule.nextStocksUpdate())))
+            let next = content.body == nil
+                ? UpdateSchedule.retryWithoutData()
+                : UpdateSchedule.nextStocksUpdate()
+            completion(Timeline(entries: [entry], policy: .after(next)))
         }
     }
 }

@@ -121,25 +121,24 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
             return;
         }
         renderAll(context, Collections.emptySet());
-        scheduleNext(context, false);
+        scheduleNext(context, Collections.emptySet());
     }
 
-    /** @param justTried true right after a download, also when it failed */
-    static void scheduleNext(Context context, boolean justTried) {
-        Set<String> urls = requiredUrls(context);
-        if (urls.isEmpty()) {
-            return;
-        }
+    /** @param triedUrls what was downloaded just now, also when that failed */
+    static void scheduleNext(Context context, Set<String> triedUrls) {
         long now = System.currentTimeMillis();
-        long lastTry = now;
-        if (!justTried) {
-            for (String url : urls) {
-                lastTry = Math.min(lastTry, WidgetStore.getResponseTime(context, url));
-            }
+        long next = Long.MAX_VALUE;
+        for (String url : requiredUrls(context)) {
+            boolean tried = triedUrls.contains(url);
+            long lastTry = tried ? now : WidgetStore.getResponseTime(context, url);
+            next = Math.min(next, tried && WidgetStore.getResponse(context, url) == null
+                ? UpdateSchedule.retryWithoutData(now)
+                : UpdateSchedule.nextStocksUpdate(lastTry, now));
         }
-        WidgetRefreshJobService.scheduleAt(context,
-            WidgetRefreshJobService.JOB_TRENDING_STOCKS_AUTOMATIC,
-            UpdateSchedule.nextStocksUpdate(lastTry, now));
+        if (next != Long.MAX_VALUE) {
+            WidgetRefreshJobService.scheduleAt(
+                context, WidgetRefreshJobService.JOB_TRENDING_STOCKS_AUTOMATIC, next);
+        }
     }
 
     /** Only the lists that are on screen are downloaded, not every tab. */
@@ -149,7 +148,8 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         if (apiBasePath != null) {
             for (int widgetId : widgetIds(context)) {
                 TrendingTab tab = WidgetStore.getTab(context, widgetId);
-                urls.add(tab.url(apiBasePath, WidgetStore.getType(context, widgetId, tab)));
+                urls.add(tab.url(apiBasePath, WidgetStore.getLang(context),
+                    WidgetStore.getType(context, widgetId, tab)));
             }
         }
         return urls;
@@ -199,7 +199,7 @@ public class TrendingStocksWidgetProvider extends AppWidgetProvider {
         renderTabs(context, views, widgetId, tab, theme);
         renderTypes(context, views, widgetId, tab, type, theme);
 
-        String url = tab.url(apiBasePath, type);
+        String url = tab.url(apiBasePath, WidgetStore.getLang(context), type);
         boolean failed = failedUrls.contains(url);
         String body = WidgetStore.getResponse(context, url);
         if (body == null) {

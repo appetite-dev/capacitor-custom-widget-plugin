@@ -11,6 +11,11 @@ struct WidgetContent {
 
 enum WidgetAPI {
 
+    /// The language from the app, ready for use in a URL.
+    static var lang: String {
+        WidgetStore.lang.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "en"
+    }
+
     static func cached(_ path: String) -> WidgetContent {
         guard let apiBasePath = WidgetStore.apiBasePath else {
             return WidgetContent(isConfigured: false)

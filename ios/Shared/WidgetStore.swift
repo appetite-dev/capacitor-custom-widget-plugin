@@ -7,6 +7,7 @@ enum WidgetStore {
     static let appGroup = "group.in.stockedge.app"
 
     private static let apiBasePathKey = "widget_api_base_path"
+    private static let langKey = "widget_lang"
     private static let themeKey = "widget_theme"
     private static let tabKey = "widget_trending_tab"
     private static let typeKeyPrefix = "widget_trending_type_"
@@ -17,6 +18,8 @@ enum WidgetStore {
     private static let installedKey = "widget_installed"
     private static let maxEvents = 200 // for users who do not open the app for long
 
+    private static let defaultLang = "en"
+
     private static let defaults = UserDefaults(suiteName: appGroup)
 
     /// Nil until the app has been opened once after installation.
@@ -24,27 +27,35 @@ enum WidgetStore {
         defaults?.string(forKey: apiBasePathKey)
     }
 
+    /// Language of the names in the API responses.
+    static var lang: String {
+        defaults?.string(forKey: langKey) ?? defaultLang
+    }
+
     static var themeCode: String? {
         defaults?.string(forKey: themeKey)
     }
 
     /// Returns false when the widgets already use this configuration.
-    static func setConfig(apiBasePath: String, themeCode: String?) -> Bool {
+    /// - Parameter lang: nil or empty for English
+    static func setConfig(apiBasePath: String, lang: String?, themeCode: String?) -> Bool {
         guard let defaults = defaults else { return false }
         var basePath = apiBasePath
         while basePath.hasSuffix("/") {
             basePath.removeLast()
         }
-        let isNewBasePath = basePath != self.apiBasePath
-        guard isNewBasePath || themeCode != self.themeCode else { return false }
+        let newLang = (lang ?? "").isEmpty ? defaultLang : lang ?? defaultLang
+        let isNewApi = basePath != self.apiBasePath || newLang != self.lang
+        guard isNewApi || themeCode != self.themeCode else { return false }
 
-        if isNewBasePath {
+        if isNewApi {
             for key in defaults.dictionaryRepresentation().keys
             where key.hasPrefix(responseKeyPrefix) || key.hasPrefix(timeKeyPrefix) {
                 defaults.removeObject(forKey: key)
             }
         }
         defaults.set(basePath, forKey: apiBasePathKey)
+        defaults.set(newLang, forKey: langKey)
         defaults.set(themeCode, forKey: themeKey)
         return true
     }
@@ -64,7 +75,7 @@ enum WidgetStore {
     // MARK: Analytics. Events are kept here until the app collects them.
 
     static func record(_ name: String, widget: String, tab: String? = nil, type: String? = nil) {
-        var params = ["widget": widget]
+        var params = ["widget": widget, "lang": lang]
         params["tab"] = tab
         params["type"] = type
         let time = Int(Date().timeIntervalSince1970 * 1000)

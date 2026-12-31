@@ -51,10 +51,10 @@ enum TrendingTab: Int, CaseIterable {
     func path(type: Int) -> String {
         let api = "/Api/MarketHomeDashboardApi/"
         switch self {
-        case .priceMovers: return api + "GetTopPriceMovers?lang=en&gainerLosersTypeEnum=\(type)"
-        case .volumeShockers: return api + "GetTopVolumeShockers?lang=en"
-        case .week52HighLow: return api + "GetTop52WeekHighLow?lang=en&weeks52TypeEnum=\(type)"
-        case .allTimeHighLow: return api + "GetLatestAllTimeHighLow?lang=en&highLowTypeEnum=\(type)"
+        case .priceMovers: return api + "GetTopPriceMovers?lang=\(WidgetAPI.lang)&gainerLosersTypeEnum=\(type)"
+        case .volumeShockers: return api + "GetTopVolumeShockers?lang=\(WidgetAPI.lang)"
+        case .week52HighLow: return api + "GetTop52WeekHighLow?lang=\(WidgetAPI.lang)&weeks52TypeEnum=\(type)"
+        case .allTimeHighLow: return api + "GetLatestAllTimeHighLow?lang=\(WidgetAPI.lang)&highLowTypeEnum=\(type)"
         }
     }
 }

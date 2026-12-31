@@ -70,6 +70,11 @@ final class UpdateSchedule {
         return lastTry < midnight ? now : nextStart(time, FII_DII_START);
     }
 
+    /** The first download failed, so the widget is empty. Tries again soon, also outside market time. */
+    static long retryWithoutData(long now) {
+        return now + STOCKS_INTERVAL;
+    }
+
     private static long nextStart(ZonedDateTime time, LocalTime start) {
         ZonedDateTime next = time.with(start);
         while (!next.isAfter(time) || !isWeekday(next)) {

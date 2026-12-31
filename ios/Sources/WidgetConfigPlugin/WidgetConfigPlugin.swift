@@ -18,7 +18,8 @@ public class WidgetConfigPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         // The app calls this on every start, so do nothing when the widgets already use this config.
-        if WidgetStore.setConfig(apiBasePath: apiBasePath, themeCode: call.getString("theme")) {
+        if WidgetStore.setConfig(
+            apiBasePath: apiBasePath, lang: call.getString("lang"), themeCode: call.getString("theme")) {
             WidgetCenter.shared.reloadAllTimelines()
         }
         call.resolve()

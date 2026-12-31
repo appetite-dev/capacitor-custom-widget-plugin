@@ -9,7 +9,9 @@ final class WidgetStore {
     private static final String CONFIG_PREFS = "stockedge_widget_config";
     private static final String CACHE_PREFS = "stockedge_widget_cache";
     private static final String KEY_API_BASE_PATH = "api_base_path";
+    private static final String KEY_LANG = "lang";
     private static final String KEY_THEME = "theme";
+    private static final String DEFAULT_LANG = "en";
     private static final String TIME_SUFFIX = "#time";
 
     private WidgetStore() {}
@@ -19,20 +21,36 @@ final class WidgetStore {
         return config(context).getString(KEY_API_BASE_PATH, null);
     }
 
-    static void setApiBasePath(Context context, String apiBasePath) {
-        String value = apiBasePath.replaceAll("/+$", "");
-        if (!value.equals(getApiBasePath(context))) {
-            config(context).edit().putString(KEY_API_BASE_PATH, value).apply();
+    /** Language of the names in the API responses. */
+    static String getLang(Context context) {
+        return config(context).getString(KEY_LANG, DEFAULT_LANG);
+    }
+
+    /**
+     * @param lang null or empty for English
+     * @return false when the widgets already use this configuration
+     */
+    static boolean setConfig(Context context, String apiBasePath, String lang, String themeCode) {
+        String newBasePath = apiBasePath.replaceAll("/+$", "");
+        String newLang = lang == null || lang.isEmpty() ? DEFAULT_LANG : lang;
+        boolean isNewApi = !newBasePath.equals(getApiBasePath(context))
+            || !newLang.equals(getLang(context));
+        if (!isNewApi && WidgetTheme.fromCode(themeCode) == getTheme(context)) {
+            return false;
+        }
+        if (isNewApi) {
             cache(context).edit().clear().apply();
         }
+        config(context).edit()
+            .putString(KEY_API_BASE_PATH, newBasePath)
+            .putString(KEY_LANG, newLang)
+            .putString(KEY_THEME, themeCode)
+            .apply();
+        return true;
     }
 
     static WidgetTheme getTheme(Context context) {
         return WidgetTheme.fromCode(config(context).getString(KEY_THEME, null));
-    }
-
-    static void setTheme(Context context, String themeCode) {
-        config(context).edit().putString(KEY_THEME, themeCode).apply();
     }
 
     // Responses are keyed by full URL, so data of one environment is never shown for another.

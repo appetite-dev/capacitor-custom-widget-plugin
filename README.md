@@ -8,7 +8,7 @@ Capacitor plugin with the StockEdge home screen widgets. For Android and iOS. Re
 ## Install
 
 ```bash
-npm install github:appetite-dev/capacitor-custom-widget-plugin#v8.2.0
+npm install github:appetite-dev/capacitor-custom-widget-plugin#v8.3.0
 npx cap sync
 ```
 
@@ -23,10 +23,11 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each version.
 ```ts
 import { WidgetConfig } from 'se-home-widgets';
 
-await WidgetConfig.setConfig({ apiBasePath: 'https://api.example.com', theme: 'dark' });
+await WidgetConfig.setConfig({ apiBasePath: 'https://api.example.com', lang: 'en', theme: 'dark' });
 ```
 
-Call it when the app starts and whenever the theme changes. Until the first call the widgets ask the
+Call it when the app starts and whenever the language or the theme changes. `lang` is the language of the
+names that the API returns, `en` by default. The fixed texts of the widgets are in English. Until the first call the widgets ask the
 user to open the app, because they have no API base path.
 
 ## Analytics
@@ -51,6 +52,7 @@ app. Each event is returned once. Only the last 200 are kept.
 | `widget_app_opened`   | A tap on the widget opened the app            | `widget`, `target`, `tab`   |
 
 - `widget`: `fii_dii` or `trending_stocks`
+- `lang`: the language of the widget at that moment, in every event
 - `tab`: the tab after the tap, such as `price-movers`
 - `target`: `header`, `row` or `message`
 - `time`: when it happened, which is earlier than when the app sends it

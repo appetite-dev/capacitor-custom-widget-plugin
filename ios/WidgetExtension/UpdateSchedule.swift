@@ -38,6 +38,11 @@ enum UpdateSchedule {
         return nextStart(fiiDiiStart, after: now)
     }
 
+    /// The first download failed, so the widget is empty. Tries again soon, also outside market time.
+    static func retryWithoutData(after now: Date = Date()) -> Date {
+        now.addingTimeInterval(stocksInterval)
+    }
+
     private static func today(_ time: DateComponents, _ now: Date) -> Date {
         india.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: 0, of: now) ?? now
     }

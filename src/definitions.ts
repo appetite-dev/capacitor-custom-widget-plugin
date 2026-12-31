@@ -5,6 +5,8 @@ export type WidgetTheme = 'light' | 'dark' | 'high-contrast-dark';
 export interface WidgetConfigOptions {
   /** Base path of the API, without a trailing slash. Must be an https URL. */
   apiBasePath: string;
+  /** Language of the names from the API, sent as its lang parameter. Defaults to en. */
+  lang?: string;
   /** Theme to draw the widgets in. Defaults to light. */
   theme?: WidgetTheme;
 }
@@ -25,6 +27,8 @@ export interface WidgetEvent {
   time: number;
   params: {
     widget: WidgetName;
+    /** Language of the widget at that moment. */
+    lang: string;
     /** For example price-movers. Only for trending_stocks. */
     tab?: string;
     /** gainers, losers, high or low. Only for widget_type_changed. */

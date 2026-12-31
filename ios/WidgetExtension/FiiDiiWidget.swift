@@ -1,7 +1,9 @@
 import SwiftUI
 import WidgetKit
 
-private let fiiDiiPath = "/Api/DailyDashboardApi/GetDailyFIIDIIActivities?lang=en"
+private var fiiDiiPath: String {
+    "/Api/DailyDashboardApi/GetDailyFIIDIIActivities?lang=\(WidgetAPI.lang)"
+}
 
 /// Shown in the widget gallery before there is real data.
 private let sampleFiiDii = """
@@ -75,7 +77,10 @@ struct FiiDiiProvider: TimelineProvider {
         WidgetAPI.load(fiiDiiPath) { content in
             let entry = FiiDiiEntry(date: Date(), content: content)
             let response = content.body.flatMap { try? JSONDecoder().decode(FiiDiiResponse.self, from: $0) }
-            completion(Timeline(entries: [entry], policy: .after(UpdateSchedule.nextFiiDiiUpdate(figuresDate: response?.date))))
+            let next = content.body == nil
+                ? UpdateSchedule.retryWithoutData()
+                : UpdateSchedule.nextFiiDiiUpdate(figuresDate: response?.date)
+            completion(Timeline(entries: [entry], policy: .after(next)))
         }
     }
 }

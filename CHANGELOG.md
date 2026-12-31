@@ -2,6 +2,14 @@
 
 The major version follows the Capacitor major version: 8.x of this plugin is for Capacitor 8.
 
+## 8.3.0 (31 Dec, 2026)
+
+- Added
+    - `lang` in `WidgetConfig.setConfig`: the language of the names that the API returns, such as stocks and sectors. Without it the widgets use `en`, as before. The fixed texts of the widgets stay in English
+    - `lang` in the params of every analytics event: the language of the widget at that moment
+- Changed
+    - After a change of `lang` or `apiBasePath` the widgets call the API at once, also outside market time. Without a connection they wait for one, and when it fails they try again after 5 minutes
+
 ## 8.2.0 (31 Dec, 2026)
 
 - Added

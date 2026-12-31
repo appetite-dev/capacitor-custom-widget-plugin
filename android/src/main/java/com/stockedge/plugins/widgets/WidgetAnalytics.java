@@ -57,6 +57,7 @@ final class WidgetAnalytics {
                 .put("time", System.currentTimeMillis())
                 .put("params", new JSONObject()
                     .put("widget", widget)
+                    .put("lang", WidgetStore.getLang(context))
                     .putOpt("tab", tab)
                     .putOpt("type", type)
                     .putOpt("target", target)));

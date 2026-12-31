@@ -30,6 +30,7 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
     private static final int ROW_HEIGHT = 52; // the least a row of tiles needs, in dp
     private static final int LARGE_ROW_HEIGHT = 82;
     private static final int TILE_MARGIN_WIDTH = 34; // of a tile that is not for text, in dp
+    private static final int PILL_WIDTH = 74; // of Net Buy or Net Sell with some space before it, in dp
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -76,16 +77,19 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
             return;
         }
         renderAll(context, Collections.emptySet());
-        scheduleNext(context, false);
+        scheduleNext(context, Collections.emptySet());
     }
 
-    /** @param justTried true right after a download, also when it failed */
-    static void scheduleNext(Context context, boolean justTried) {
+    /** @param triedUrls what was downloaded just now, also when that failed */
+    static void scheduleNext(Context context, Set<String> triedUrls) {
         for (String url : requiredUrls(context)) {
             long now = System.currentTimeMillis();
-            long lastTry = justTried ? now : WidgetStore.getResponseTime(context, url);
+            boolean tried = triedUrls.contains(url);
+            long lastTry = tried ? now : WidgetStore.getResponseTime(context, url);
             WidgetRefreshJobService.scheduleAt(context, WidgetRefreshJobService.JOB_FII_DII_AUTOMATIC,
-                UpdateSchedule.nextFiiDiiUpdate(figuresDate(context, url), lastTry, now));
+                tried && WidgetStore.getResponse(context, url) == null
+                    ? UpdateSchedule.retryWithoutData(now)
+                    : UpdateSchedule.nextFiiDiiUpdate(figuresDate(context, url), lastTry, now));
         }
     }
 
@@ -103,7 +107,7 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         String apiBasePath = WidgetStore.getApiBasePath(context);
         return apiBasePath == null || widgetIds(context).length == 0
             ? Collections.emptySet()
-            : Collections.singleton(url(apiBasePath));
+            : Collections.singleton(url(apiBasePath, WidgetStore.getLang(context)));
     }
 
     static void renderAll(Context context, Set<String> failedUrls) {
@@ -142,7 +146,7 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.widget_refresh, WidgetUi.broadcast(
             context, FiiDiiWidgetProvider.class, WidgetUi.ACTION_REFRESH, "fii-dii/refresh"));
 
-        String url = url(apiBasePath);
+        String url = url(apiBasePath, WidgetStore.getLang(context));
         boolean failed = failedUrls.contains(url);
         String body = WidgetStore.getResponse(context, url);
         if (body == null) {
@@ -205,6 +209,8 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
             String[] parts = name.split(" ", 2);
             tile.setTextViewText(R.id.widget_row_group, parts[0]);
             tile.setTextColor(R.id.widget_row_group, theme.textPrimary);
+            WidgetSize.setTextSize(tile, R.id.widget_row_group, Math.max(
+                10, size.fitText(parts[0], 15, TILE_MARGIN_WIDTH + PILL_WIDTH, COLUMNS)));
             name = parts.length > 1 ? parts[1] : "";
             tile.setTextViewText(R.id.widget_pill, value == 0 ? "" : context.getString(
                 value > 0 ? R.string.widget_buy : R.string.widget_sell));
@@ -251,8 +257,9 @@ public class FiiDiiWidgetProvider extends AppWidgetProvider {
         return item.optString(key).toLowerCase(Locale.US);
     }
 
-    private static String url(String apiBasePath) {
-        return apiBasePath + "/Api/DailyDashboardApi/GetDailyFIIDIIActivities?lang=en";
+    private static String url(String apiBasePath, String lang) {
+        return apiBasePath + "/Api/DailyDashboardApi/GetDailyFIIDIIActivities?lang="
+            + Uri.encode(lang);
     }
 
     private static int[] widgetIds(Context context) {

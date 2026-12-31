@@ -9,6 +9,8 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.util.Collections;
+
 /**
  * Receives the widget configuration from the TS code. Also hands it what users did with the widgets.
  * This is the only class of the widget package that depends on Capacitor.
@@ -49,12 +51,9 @@ public class WidgetConfigPlugin extends Plugin {
             call.reject("apiBasePath must be an https URL");
             return;
         }
-        WidgetTheme theme = WidgetTheme.fromCode(call.getString("theme"));
         // The app calls this on every start, so do nothing when the widgets already use this config.
-        if (!apiBasePath.equals(WidgetStore.getApiBasePath(getContext()))
-            || theme != WidgetStore.getTheme(getContext())) {
-            WidgetStore.setApiBasePath(getContext(), apiBasePath);
-            WidgetStore.setTheme(getContext(), call.getString("theme"));
+        if (WidgetStore.setConfig(
+            getContext(), apiBasePath, call.getString("lang"), call.getString("theme"))) {
             FiiDiiWidgetProvider.updateAll(getContext());
             TrendingStocksWidgetProvider.updateAll(getContext());
         } else {
@@ -67,11 +66,11 @@ public class WidgetConfigPlugin extends Plugin {
     private void restartUpdates() {
         if (!WidgetRefreshJobService.isScheduled(
             getContext(), WidgetRefreshJobService.JOB_FII_DII_AUTOMATIC)) {
-            FiiDiiWidgetProvider.scheduleNext(getContext(), false);
+            FiiDiiWidgetProvider.scheduleNext(getContext(), Collections.emptySet());
         }
         if (!WidgetRefreshJobService.isScheduled(
             getContext(), WidgetRefreshJobService.JOB_TRENDING_STOCKS_AUTOMATIC)) {
-            TrendingStocksWidgetProvider.scheduleNext(getContext(), false);
+            TrendingStocksWidgetProvider.scheduleNext(getContext(), Collections.emptySet());
         }
     }
 }

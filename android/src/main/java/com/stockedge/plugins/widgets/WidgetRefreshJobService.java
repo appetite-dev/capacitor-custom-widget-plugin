@@ -36,10 +36,19 @@ public class WidgetRefreshJobService extends JobService {
 
     /** For the next automatic update. It waits for a network connection. */
     static void scheduleAt(Context context, int jobId, long time) {
-        JobInfo.Builder job = newJob(context, jobId)
+        JobScheduler scheduler = context.getSystemService(JobScheduler.class);
+        long delay = time - System.currentTimeMillis();
+        // Without data, for example after a change of language, the user is waiting for it.
+        if (delay <= 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            && scheduler.schedule(newJob(context, jobId)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setExpedited(true).build())
+                == JobScheduler.RESULT_SUCCESS) {
+            return;
+        }
+        scheduler.schedule(newJob(context, jobId)
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-            .setMinimumLatency(Math.max(0, time - System.currentTimeMillis()));
-        context.getSystemService(JobScheduler.class).schedule(job.build());
+            .setMinimumLatency(Math.max(0, delay))
+            .build());
     }
 
     static boolean isScheduled(Context context, int jobId) {
@@ -100,9 +109,9 @@ public class WidgetRefreshJobService extends JobService {
             jobFinished(params, false);
             // Not before the job has finished: this replaces a job with the same id.
             if (isFiiDii) {
-                FiiDiiWidgetProvider.scheduleNext(context, true);
+                FiiDiiWidgetProvider.scheduleNext(context, urls);
             } else {
-                TrendingStocksWidgetProvider.scheduleNext(context, true);
+                TrendingStocksWidgetProvider.scheduleNext(context, urls);
             }
         }, TAG).start();
         return true;

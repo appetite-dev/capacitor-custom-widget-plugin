@@ -1,5 +1,7 @@
 package com.stockedge.plugins.widgets;
 
+import android.net.Uri;
+
 /** Tabs of the trending stocks widget, in the same order as in the markets dashboard. */
 enum TrendingTab {
     PRICE_MOVERS(R.string.widget_price_movers, R.id.widget_tab_price_movers,
@@ -47,8 +49,9 @@ enum TrendingTab {
         return type == 1 ? "high" : "low";
     }
 
-    String url(String apiBasePath, int type) {
-        String url = apiBasePath + "/Api/MarketHomeDashboardApi/" + endpoint + "?lang=en";
+    String url(String apiBasePath, String lang, int type) {
+        String url = apiBasePath + "/Api/MarketHomeDashboardApi/" + endpoint
+            + "?lang=" + Uri.encode(lang);
         return hasTypes() ? url + "&" + typeParam + "=" + type : url;
     }
 }
